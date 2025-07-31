@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>infiniAI Underwriter</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary-color: #7c3aed;
+            --success-color: #059669;
+            --warning-color: #d97706;
+            --error-color: #dc2626;
+            --background: #f8fafc;
+            --surface: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--background);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 4rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .logo-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .logo-text {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        /* Choice Cards */
+        .choice-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .choice-card {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 3rem 2rem;
+            text-align: center;
+            box-shadow: var(--shadow);
+            border: 2px solid var(--border);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .choice-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary-color);
+        }
+
+        .choice-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .choice-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .choice-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+            margin: 0 auto 1.5rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .choice-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+        }
+
+        .choice-description {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+
+        .choice-btn {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .choice-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.3);
+        }
+
+        /* Application Interface */
+        .application-interface {
+            display: none;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .interface-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .back-btn {
+            background: var(--text-secondary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .back-btn:hover {
+            background: #475569;
+            transform: translateY(-1px);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.1rem;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* Form Elements */
+        .input-group {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            background: var(--surface);
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--text-secondary);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #475569;
+            transform: translateY(-1px);
+        }
+
+        /* Upload Area */
+        .upload-area {
+            border: 3px dashed var(--border);
+            border-radius: 12px;
+            padding: 3rem 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: var(--background);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary-color);
+            background: rgba(37, 99, 235, 0.02);
+        }
+
+        .upload-area.dragover {
+            border-color: var(--primary-color);
+            background: rgba(37, 99, 235, 0.05);
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .upload-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-hint {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        /* File List */
+        .file-list {
+            margin: 1.5rem 0;
+        }
+
+        .file-item {
+            background: var(--background);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .file-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary-color);
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .file-icon {
+            color: var(--primary-color);
+            font-size: 1.2rem;
+        }
+
+        .file-details h4 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .file-details p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .remove-file {
+            background: var(--error-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.3s ease;
+        }
+
+        .remove-file:hover {
+            background: #b91c1c;
+            transform: scale(1.05);
+        }
+
+        /* Loading State */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--border);
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .loading-subtext {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Results */
+        .results {
+            display: none;
+            margin-top: 2rem;
+        }
+
+        .result-section {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .result-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            margin: 0.5rem 0;
+            background: var(--background);
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .result-value {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-approved {
+            background: rgba(5, 150, 105, 0.1);
+            color: var(--success-color);
+        }
+
+        .status-conditional {
+            background: rgba(217, 119, 6, 0.1);
+            color: var(--warning-color);
+        }
+
+        .status-rejected {
+            background: rgba(220, 38, 38, 0.1);
+            color: var(--error-color);
+        }
+
+        .status-missing {
+            background: rgba(217, 119, 6, 0.1);
+            color: var(--warning-color);
+        }
+
+        /* Messages */
+        .error-message {
+            background: rgba(220, 38, 38, 0.1);
+            border: 1px solid rgba(220, 38, 38, 0.2);
+            color: var(--error-color);
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+        }
+
+        .success-message {
+            background: rgba(5, 150, 105, 0.1);
+            border: 1px solid rgba(5, 150, 105, 0.2);
+            color: var(--success-color);
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+        }
+
+        /* Information Panel */
+        .info-panel {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            margin-top: 2rem;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .info-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .info-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.1rem;
+        }
+
+        .info-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .info-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .info-section {
+            background: var(--background);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .info-section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            margin: 0.5rem 0;
+            background: var(--surface);
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+            transition: all 0.3s ease;
+        }
+
+        .info-item:hover {
+            transform: translateX(4px);
+            box-shadow: var(--shadow);
+        }
+
+        .info-item-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            color: white;
+        }
+
+        .info-item-icon.required {
+            background: var(--error-color);
+        }
+
+        .info-item-icon.optional {
+            background: var(--warning-color);
+        }
+
+        .info-item-icon.helpful {
+            background: var(--success-color);
+        }
+
+        .info-item-content {
+            flex: 1;
+        }
+
+        .info-item-label {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .info-item-description {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .info-item-documents {
+            font-size: 0.8rem;
+            color: var(--primary-color);
+            font-weight: 500;
+            margin-top: 0.25rem;
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .app-container {
+                padding: 1rem;
+            }
+
+            .choice-container {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .logo-text {
+                font-size: 2rem;
+            }
+
+            .input-group {
+                flex-direction: column;
+            }
+
+            .upload-area {
+                padding: 2rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Landing Page -->
+        <div id="landing-page">
+            <!-- Header -->
+            <header class="header">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="logo-text">infiniAI Underwriter</div>
+                </div>
+                <p class="subtitle">AI-Powered Loan Underwriting System</p>
+            </header>
+
+            <!-- Choice Cards -->
+            <div class="choice-container">
+                <div class="choice-card" onclick="showNewApplication()">
+                    <div class="choice-icon">
+                        <i class="fas fa-plus"></i>
+                    </div>
+                    <h3 class="choice-title">New Application</h3>
+                    <p class="choice-description">
+                        Start a fresh loan application by uploading your documents. 
+                        Our AI will analyze your information and provide an instant decision.
+                    </p>
+                    <button class="choice-btn">
+                        <i class="fas fa-arrow-right"></i>
+                        Start New Application
+                    </button>
+                </div>
+
+                <div class="choice-card" onclick="showReturningApplication()">
+                    <div class="choice-icon">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <h3 class="choice-title">Returning Application</h3>
+                    <p class="choice-description">
+                        Continue with an existing application or check the status of your 
+                        previous submission using your Application ID.
+                    </p>
+                    <button class="choice-btn">
+                        <i class="fas fa-arrow-right"></i>
+                        Continue Application
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Application Interface -->
+        <div id="application-interface" class="application-interface">
+            <!-- Interface Header -->
+            <div class="interface-header">
+                <button class="back-btn" onclick="showLandingPage()">
+                    <i class="fas fa-arrow-left"></i>
+                    Back to Home
+                </button>
+                <h2 id="interface-title">Application Interface</h2>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <!-- Application Status Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <h3 class="card-title">Application Status</h3>
+                    </div>
+                    
+                    <div class="application-id-section">
+                        <div class="input-group">
+                            <input type="number" id="applicationId" class="input-field" placeholder="Enter your Application ID">
+                            <button onclick="checkApplicationStatus()" class="btn btn-secondary">
+                                <i class="fas fa-search"></i>
+                                Check Status
+                            </button>
+                        </div>
+                        <div id="userStatus" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Document Upload Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon">
+                            <i class="fas fa-upload"></i>
+                        </div>
+                        <h3 class="card-title">Upload Documents</h3>
+                    </div>
+
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-icon">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                        </div>
+                        <div class="upload-text">Drag & Drop your documents here</div>
+                        <div class="upload-hint">or click to browse files (PDF, DOCX, JPG, PNG)</div>
+                        <input type="file" id="fileInput" class="file-input" multiple accept=".pdf,.docx,.jpg,.jpeg,.png">
+                    </div>
+
+                    <div class="file-list" id="selectedFiles"></div>
+
+                    <button class="btn btn-primary" id="submitBtn" onclick="uploadFiles()" style="width: 100%; margin-top: 1rem;">
+                        <i class="fas fa-play"></i>
+                        Process Application
+                    </button>
+
+                    <div class="loading" id="loading">
+                        <div class="spinner"></div>
+                        <div class="loading-text">Your application is under review...</div>
+                        <div class="loading-subtext">Processing documents with AI</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Information Panel -->
+            <div class="info-panel" id="infoPanel">
+                <div class="info-header">
+                    <div class="info-icon">
+                        <i class="fas fa-info-circle"></i>
+                    </div>
+                    <h3 class="info-title" id="infoTitle">Required Information</h3>
+                </div>
+                <div class="info-content" id="infoContent">
+                    <!-- Content will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="results" id="result"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentApplicationId = null;
+        let files = [];
+
+        // Navigation Functions
+        function showLandingPage() {
+            document.getElementById('landing-page').style.display = 'block';
+            document.getElementById('application-interface').style.display = 'none';
+        }
+
+        function showNewApplication() {
+            document.getElementById('landing-page').style.display = 'none';
+            document.getElementById('application-interface').style.display = 'block';
+            document.getElementById('interface-title').textContent = 'New Application';
+            
+            // Clear any existing data
+            currentApplicationId = null;
+            document.getElementById('applicationId').value = '';
+            document.getElementById('fileInput').value = '';
+            document.getElementById('selectedFiles').innerHTML = '';
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('userStatus').style.display = 'none';
+            document.getElementById('loading').style.display = 'none';
+            files = [];
+            
+            // Show new application information
+            showNewApplicationInfo();
+        }
+
+        function showNewApplicationInfo() {
+            document.getElementById('infoTitle').textContent = 'Required Information for New Application';
+            document.getElementById('infoContent').innerHTML = `
+                <div class="info-section">
+                    <div class="info-section-title">
+                        <i class="fas fa-exclamation-triangle" style="color: var(--error-color);"></i>
+                        Critical Information (Required)
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon required">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Annual Income</div>
+                            <div class="info-item-description">Your total annual income from all sources</div>
+                            <div class="info-item-documents">Documents: T4 Slip, Notice of Assessment, Employment Letter, Pay Stubs</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon required">
+                            <i class="fas fa-credit-card"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Credit Score</div>
+                            <div class="info-item-description">Your current credit score (minimum 600 required)</div>
+                            <div class="info-item-documents">Documents: Credit Report, Credit Score Disclosure</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon required">
+                            <i class="fas fa-home"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Loan Amount</div>
+                            <div class="info-item-description">The amount you want to borrow (minimum $10,000)</div>
+                            <div class="info-item-documents">Documents: Purchase Agreement, Property Appraisal, Loan Application</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon required">
+                            <i class="fas fa-briefcase"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Employment Status</div>
+                            <div class="info-item-description">Your current employment situation</div>
+                            <div class="info-item-documents">Documents: Employment Letter, Employment Contract, Pay Stubs</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon required">
+                            <i class="fas fa-id-badge"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Job Title</div>
+                            <div class="info-item-description">Your current job title and position</div>
+                            <div class="info-item-documents">Documents: Employment Letter, Business Card, Professional License</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="info-section">
+                    <div class="info-section-title">
+                        <i class="fas fa-info-circle" style="color: var(--warning-color);"></i>
+                        Additional Information (Helpful)
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Full Name</div>
+                            <div class="info-item-description">Your complete legal name as it appears on official documents</div>
+                            <div class="info-item-documents">Documents: Driver's License, Passport, Birth Certificate</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-calendar"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Age/Date of Birth</div>
+                            <div class="info-item-description">Your age or date of birth for verification</div>
+                            <div class="info-item-documents">Documents: Driver's License, Passport, Birth Certificate</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Number of Dependents</div>
+                            <div class="info-item-description">Number of people who depend on your income</div>
+                            <div class="info-item-documents">Documents: Tax Returns, Child Support Documentation</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-heart"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Marital Status</div>
+                            <div class="info-item-description">Your current marital status</div>
+                            <div class="info-item-documents">Documents: Marriage Certificate, Divorce Papers, Tax Returns</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-passport"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Visa Status</div>
+                            <div class="info-item-description">Your current immigration status in Canada</div>
+                            <div class="info-item-documents">Documents: Work Permit, PR Card, Citizenship Certificate</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="info-section">
+                    <div class="info-section-title">
+                        <i class="fas fa-lightbulb" style="color: var(--success-color);"></i>
+                        Tips for Faster Processing
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-file-pdf"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Document Quality</div>
+                            <div class="info-item-description">Ensure all documents are clear, readable, and up-to-date</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Recent Documents</div>
+                            <div class="info-item-description">Provide documents from the last 3-6 months when possible</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-check-double"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Complete Information</div>
+                            <div class="info-item-description">The more complete your information, the faster we can process your application</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showReturningApplication() {
+            document.getElementById('landing-page').style.display = 'none';
+            document.getElementById('application-interface').style.display = 'block';
+            document.getElementById('interface-title').textContent = 'Returning Application';
+            
+            // Clear files but keep application ID functionality
+            files = [];
+            document.getElementById('fileInput').value = '';
+            document.getElementById('selectedFiles').innerHTML = '';
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('loading').style.display = 'none';
+            
+            // Show returning application information
+            showReturningApplicationInfo();
+        }
+
+        function showReturningApplicationInfo() {
+            document.getElementById('infoTitle').textContent = 'Returning Application - Check Your Status';
+            document.getElementById('infoContent').innerHTML = `
+                <div class="info-section">
+                    <div class="info-section-title">
+                        <i class="fas fa-search" style="color: var(--primary-color);"></i>
+                        How to Continue Your Application
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-hashtag"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Enter Your Application ID</div>
+                            <div class="info-item-description">Use the Application ID you received when you first submitted your application</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-eye"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Check Current Status</div>
+                            <div class="info-item-description">View your current application status and any missing information</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-upload"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Upload Missing Documents</div>
+                            <div class="info-item-description">Add any additional documents needed to complete your application</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="info-section">
+                    <div class="info-section-title">
+                        <i class="fas fa-exclamation-triangle" style="color: var(--warning-color);"></i>
+                        Common Missing Information
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon required">
+                            <i class="fas fa-credit-card"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Credit Score</div>
+                            <div class="info-item-description">Often missing from initial submissions</div>
+                            <div class="info-item-documents">Documents: Credit Report, Credit Score Disclosure</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon required">
+                            <i class="fas fa-calendar"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Age/Date of Birth</div>
+                            <div class="info-item-description">Required for identity verification</div>
+                            <div class="info-item-documents">Documents: Driver's License, Passport, Birth Certificate</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon required">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Number of Dependents</div>
+                            <div class="info-item-description">Affects loan calculations and approval</div>
+                            <div class="info-item-documents">Documents: Tax Returns, Child Support Documentation</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon required">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Monthly Expenses</div>
+                            <div class="info-item-description">Required for debt-to-income calculations</div>
+                            <div class="info-item-documents">Documents: Bank Statements, Credit Card Statements</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="info-section">
+                    <div class="info-section-title">
+                        <i class="fas fa-lightbulb" style="color: var(--success-color);"></i>
+                        Next Steps
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Review Missing Information</div>
+                            <div class="info-item-description">Check what specific information is still needed for your application</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-file-upload"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Upload Required Documents</div>
+                            <div class="info-item-description">Provide the missing documents to complete your application</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Wait for Processing</div>
+                            <div class="info-item-description">Once all information is provided, we'll process your application within 24-48 hours</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Copy Application ID to clipboard
+        function copyApplicationId(applicationId) {
+            navigator.clipboard.writeText(applicationId).then(() => {
+                showNotification('Application ID copied to clipboard!', 'success');
+            }).catch(() => {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = applicationId;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showNotification('Application ID copied to clipboard!', 'success');
+            });
+        }
+
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.textContent = message;
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 1rem 1.5rem;
+                border-radius: 8px;
+                color: white;
+                font-weight: 600;
+                z-index: 1000;
+                animation: slideInRight 0.3s ease-out;
+                background: ${type === 'success' ? 'var(--success-color)' : type === 'error' ? 'var(--error-color)' : 'var(--primary-color)'};
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOutRight 0.3s ease-out';
+                setTimeout(() => document.body.removeChild(notification), 300);
+            }, 3000);
+        }
+
+        // Check application status for returning users
+        async function checkApplicationStatus() {
+            const applicationId = document.getElementById('applicationId').value.trim();
+            if (!applicationId) {
+                showNotification('Please enter an Application ID', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`http://localhost:8000/application-status/${applicationId}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    displayUserStatus(data);
+                    currentApplicationId = applicationId;
+                } else if (response.status === 404) {
+                    document.getElementById('userStatus').innerHTML = `
+                        <div class="error-message">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <strong>Application Not Found</strong><br>
+                            No application found with ID: ${applicationId}<br>
+                            You can start a new application by uploading documents.
+                        </div>
+                    `;
+                    document.getElementById('userStatus').style.display = 'block';
+                } else {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Failed to check status');
+                }
+            } catch (error) {
+                console.error('Error checking status:', error);
+                showNotification('Error checking application status', 'error');
+            }
+        }
+
+        // Display application status
+        function displayUserStatus(data) {
+            const statusDiv = document.getElementById('userStatus');
+            const app = data.application;
+            
+            let statusHtml = `
+                <div class="success-message">
+                    <i class="fas fa-check-circle"></i>
+                    <strong>Application Found</strong><br>
+                    <strong>Application ID:</strong> #${app.id}<br>
+                    <strong>Status:</strong> <span class="status-badge status-${app.status}">${app.status}</span><br>
+                    <strong>Decision:</strong> <span class="status-badge status-${app.decision}">${app.decision}</span><br>
+                    <strong>Last Updated:</strong> ${new Date(app.updated_at).toLocaleString()}
+                </div>
+            `;
+
+            if (app.decision === 'missing_documents') {
+                statusHtml += `
+                    <div class="error-message" style="margin-top: 1rem;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Missing Documents Required</strong><br>
+                        Your application needs additional documents. Please upload them below.
+                    </div>
+                `;
+                
+                // Update the information panel to show specific missing information
+                showMissingInformationInfo();
+            } else {
+                // Show success information
+                showApplicationCompleteInfo();
+            }
+
+            statusDiv.innerHTML = statusHtml;
+            statusDiv.style.display = 'block';
+        }
+
+        function showMissingInformationInfo() {
+            document.getElementById('infoTitle').textContent = 'Missing Information - Action Required';
+            document.getElementById('infoContent').innerHTML = `
+                <div class="info-section">
+                    <div class="info-section-title">
+                        <i class="fas fa-exclamation-triangle" style="color: var(--error-color);"></i>
+                        Critical Missing Information
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon required">
+                            <i class="fas fa-credit-card"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Credit Score</div>
+                            <div class="info-item-description">Required for loan approval assessment</div>
+                            <div class="info-item-documents">Documents: Credit Report, Credit Score Disclosure</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon required">
+                            <i class="fas fa-calendar"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Age/Date of Birth</div>
+                            <div class="info-item-description">Required for identity verification</div>
+                            <div class="info-item-documents">Documents: Driver's License, Passport, Birth Certificate</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon required">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Number of Dependents</div>
+                            <div class="info-item-description">Affects loan calculations and approval</div>
+                            <div class="info-item-documents">Documents: Tax Returns, Child Support Documentation</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon required">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Monthly Expenses</div>
+                            <div class="info-item-description">Required for debt-to-income calculations</div>
+                            <div class="info-item-documents">Documents: Bank Statements, Credit Card Statements</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="info-section">
+                    <div class="info-section-title">
+                        <i class="fas fa-upload" style="color: var(--primary-color);"></i>
+                        How to Complete Your Application
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-file-upload"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Upload Missing Documents</div>
+                            <div class="info-item-description">Use the upload area above to provide the required documents</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-check-double"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Ensure Document Quality</div>
+                            <div class="info-item-description">Make sure all documents are clear, readable, and up-to-date</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-play"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Process Application</div>
+                            <div class="info-item-description">Click "Process Application" after uploading to continue</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="info-section">
+                    <div class="info-section-title">
+                        <i class="fas fa-clock" style="color: var(--warning-color);"></i>
+                        Processing Timeline
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-hourglass-start"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Immediate Processing</div>
+                            <div class="info-item-description">Your application will be processed as soon as all required information is provided</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Decision Notification</div>
+                            <div class="info-item-description">You'll receive an immediate decision once processing is complete</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showApplicationCompleteInfo() {
+            document.getElementById('infoTitle').textContent = 'Application Status - Complete';
+            document.getElementById('infoContent').innerHTML = `
+                <div class="info-section">
+                    <div class="info-section-title">
+                        <i class="fas fa-check-circle" style="color: var(--success-color);"></i>
+                        Application Status
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-clipboard-check"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">All Information Provided</div>
+                            <div class="info-item-description">Your application contains all required information for processing</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Under Review</div>
+                            <div class="info-item-description">Your application is currently being reviewed by our AI system</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="info-section">
+                    <div class="info-section-title">
+                        <i class="fas fa-lightbulb" style="color: var(--primary-color);"></i>
+                        What Happens Next
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">AI Analysis</div>
+                            <div class="info-item-description">Our AI system analyzes your documents and financial information</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Risk Assessment</div>
+                            <div class="info-item-description">We calculate your debt-to-income ratios and assess risk factors</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-icon helpful">
+                            <i class="fas fa-gavel"></i>
+                        </div>
+                        <div class="info-item-content">
+                            <div class="info-item-label">Decision</div>
+                            <div class="info-item-description">You'll receive an immediate decision: Approved, Conditional, or Rejected</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // File handling
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const selectedFiles = document.getElementById('selectedFiles');
+        const submitBtn = document.getElementById('submitBtn');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+
+        // Drag and drop functionality
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const droppedFiles = Array.from(e.dataTransfer.files);
+            addFiles(droppedFiles);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const selectedFiles = Array.from(e.target.files);
+            addFiles(selectedFiles);
+        });
+
+        function addFiles(newFiles) {
+            files = [...files, ...newFiles];
+            displayFiles();
+        }
+
+        function removeFile(index) {
+            files.splice(index, 1);
+            displayFiles();
+        }
+
+        function displayFiles() {
+            selectedFiles.innerHTML = '';
+            files.forEach((file, index) => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                
+                const fileIcon = getFileIcon(file.name);
+                
+                fileItem.innerHTML = `
+                    <div class="file-info">
+                        <div class="file-icon">
+                            <i class="${fileIcon}"></i>
+                        </div>
+                        <div class="file-details">
+                            <h4>${file.name}</h4>
+                            <p>${formatFileSize(file.size)}</p>
+                        </div>
+                    </div>
+                    <button class="remove-file" onclick="removeFile(${index})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                selectedFiles.appendChild(fileItem);
+            });
+        }
+
+        function getFileIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            switch (ext) {
+                case 'pdf': return 'fas fa-file-pdf';
+                case 'docx': return 'fas fa-file-word';
+                case 'jpg':
+                case 'jpeg':
+                case 'png': return 'fas fa-file-image';
+                default: return 'fas fa-file';
+            }
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Upload files
+        async function uploadFiles() {
+            if (files.length === 0) {
+                showNotification('Please select at least one file', 'error');
+                return;
+            }
+
+            const applicationId = currentApplicationId || document.getElementById('applicationId').value.trim();
+            
+            // Show loading state
+            submitBtn.disabled = true;
+            loading.style.display = 'block';
+            result.style.display = 'none';
+
+            const formData = new FormData();
+            files.forEach(file => {
+                formData.append('files', file);
+            });
+            
+            // Add application ID to the request if provided
+            if (applicationId) {
+                formData.append('application_id', applicationId);
+            }
+
+            try {
+                const response = await fetch('http://localhost:8000/upload-documents', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Update currentApplicationId with the one from response
+                    if (data.application_id) {
+                        currentApplicationId = data.application_id;
+                    }
+                    displayResult(data);
+                } else {
+                    throw new Error(data.detail || 'Upload failed');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                result.innerHTML = `
+                    <div class="error-message">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+                result.style.display = 'block';
+            } finally {
+                loading.style.display = 'none';
+                submitBtn.disabled = false;
+            }
+        }
+
+        function displayResult(data) {
+            const extractedFields = data.extracted_fields || {};
+            const decision = data.decision || {};
+            
+            // Check if this is a returning user
+            const enteredApplicationId = document.getElementById('applicationId').value.trim();
+            const isReturningUser = enteredApplicationId && enteredApplicationId === currentApplicationId;
+            
+            let resultHTML = `
+                <div class="result-section">
+                    <div class="result-header">
+                        <div class="card-icon">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <h3 class="result-title">Application Results</h3>
+                    </div>
+                    
+                    <div class="result-item">
+                        <span class="result-label">Application ID:</span>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <span class="result-value">${currentApplicationId || 'N/A'}</span>
+                            ${currentApplicationId ? `<button onclick="copyApplicationId('${currentApplicationId}')" class="copy-btn">
+                                <i class="fas fa-copy"></i>
+                            </button>` : ''}
+                        </div>
+                    </div>`;
+            
+            if (isReturningUser) {
+                resultHTML += `
+                    <div class="result-item" style="background: rgba(5, 150, 105, 0.1); border-left-color: var(--success-color);">
+                        <span class="result-label">Status:</span>
+                        <span class="result-value">✅ Returning User - Application Successfully Updated</span>
+                    </div>`;
+            } else {
+                resultHTML += `
+                    <div class="result-item" style="background: rgba(100, 116, 139, 0.1); border-left-color: var(--text-secondary);">
+                        <span class="result-label">Important:</span>
+                        <span class="result-value">Save your Application ID to check application status later</span>
+                    </div>`;
+            }
+            
+            resultHTML += `
+                <div class="result-item">
+                    <span class="result-label">Decision:</span>
+                    <span class="result-value">
+                        <span class="status-badge status-${decision.decision || 'pending'}">${decision.decision || 'N/A'}</span>
+                    </span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Score:</span>
+                    <span class="result-value">${decision.score || 'N/A'}</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Reason:</span>
+                    <span class="result-value">${decision.reason || 'N/A'}</span>
+                </div>
+            </div>`;
+            
+            // Handle missing documents case
+            if (decision.decision === 'missing_documents' && data.missing_documents) {
+                const missingDocs = data.missing_documents;
+                resultHTML += `
+                    <div class="result-section">
+                        <div class="result-header">
+                            <div class="card-icon">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <h3 class="result-title">Incomplete Information Analysis</h3>
+                        </div>
+                        
+                        <div class="result-item" style="background: rgba(217, 119, 6, 0.1); border-left-color: var(--warning-color);">
+                            <span class="result-label">Missing Information:</span>
+                            <span class="result-value">${missingDocs.missing_documents ? missingDocs.missing_documents.join(', ') : 'N/A'}</span>
+                        </div>`;
+                
+                // Show typically required documents check
+                if (missingDocs.typically_required_check) {
+                    resultHTML += `<h4 style="margin: 1rem 0 0.5rem 0; color: var(--text-primary);">Typically Required Documents Check:</h4>`;
+                    
+                    const docTypes = {
+                        "income_verification": "Income Verification",
+                        "bank_statements": "Bank Statements",
+                        "credit_report": "Credit Report",
+                        "property_information": "Property Information",
+                        "down_payment_verification": "Down Payment Verification"
+                    };
+                    
+                    Object.entries(missingDocs.typically_required_check).forEach(([key, value]) => {
+                        const status = value.submitted ? '✅ Submitted' : '❌ Missing';
+                        const bgColor = value.submitted ? 'rgba(5, 150, 105, 0.1)' : 'rgba(220, 38, 38, 0.1)';
+                        const borderColor = value.submitted ? 'var(--success-color)' : 'var(--error-color)';
+                        
+                        resultHTML += `
+                            <div class="result-item" style="background: ${bgColor}; border-left-color: ${borderColor};">
+                                <span class="result-label">${docTypes[key]}:</span>
+                                <span class="result-value">${status}</span>
+                            </div>`;
+                        
+                        if (value.found_in_files && value.found_in_files.length > 0) {
+                            resultHTML += `
+                                <div class="result-item" style="background: rgba(100, 116, 139, 0.1); border-left-color: var(--text-secondary); margin-left: 20px;">
+                                    <span class="result-label">Found in:</span>
+                                    <span class="result-value">${value.found_in_files.join(', ')}</span>
+                                </div>`;
+                        }
+                    });
+                }
+                
+                // Show what information was found
+                const foundInfo = [];
+                if (extractedFields.full_name) foundInfo.push('Full Name');
+                if (extractedFields.income) foundInfo.push('Income');
+                if (extractedFields.credit_score) foundInfo.push('Credit Score');
+                if (extractedFields.visa_status) foundInfo.push('Visa Status');
+                if (extractedFields.employment_status) foundInfo.push('Employment Status');
+                if (extractedFields.loan_amount) foundInfo.push('Loan Amount');
+                
+                if (foundInfo.length > 0) {
+                    resultHTML += `
+                        <div class="result-item" style="background: rgba(5, 150, 105, 0.1); border-left-color: var(--success-color);">
+                            <span class="result-label">Information Found:</span>
+                            <span class="result-value">${foundInfo.join(', ')}</span>
+                        </div>`;
+                }
+                
+                if (missingDocs.required_documents && missingDocs.required_documents.length > 0) {
+                    resultHTML += `<h4 style="margin: 1rem 0 0.5rem 0; color: var(--text-primary);">Required Documents to Complete Application:</h4>`;
+                    missingDocs.required_documents.forEach((doc, index) => {
+                        resultHTML += `
+                            <div class="result-item" style="background: rgba(220, 38, 38, 0.1); border-left-color: var(--error-color);">
+                                <span class="result-label">${index + 1}.</span>
+                                <span class="result-value">${doc}</span>
+                            </div>`;
+                    });
+                }
+                
+                if (missingDocs.optional_documents && missingDocs.optional_documents.length > 0) {
+                    resultHTML += `<h4 style="margin: 1rem 0 0.5rem 0; color: var(--text-primary);">Optional Documents (to strengthen application):</h4>`;
+                    missingDocs.optional_documents.forEach((doc, index) => {
+                        resultHTML += `
+                            <div class="result-item" style="background: rgba(23, 162, 184, 0.1); border-left-color: #17a2b8;">
+                                <span class="result-label">${index + 1}.</span>
+                                <span class="result-value">${doc}</span>
+                            </div>`;
+                    });
+                }
+                
+                resultHTML += `
+                    <div class="result-item" style="background: rgba(5, 150, 105, 0.1); border-left-color: var(--success-color); margin-top: 1rem;">
+                        <span class="result-label">Next Steps:</span>
+                        <span class="result-value">Please upload the required documents above and resubmit your application for processing.</span>
+                    </div>
+                    <div class="result-item" style="background: rgba(100, 116, 139, 0.1); border-left-color: var(--text-secondary); margin-top: 0.5rem;">
+                        <span class="result-label">Note:</span>
+                        <span class="result-value">We cannot make a decision on your application until all required information is provided.</span>
+                    </div>
+                </div>`;
+            } else {
+                // Show extracted information for other decisions
+                resultHTML += `
+                    <div class="result-section">
+                        <div class="result-header">
+                            <div class="card-icon">
+                                <i class="fas fa-info-circle"></i>
+                            </div>
+                            <h3 class="result-title">Extracted Information</h3>
+                        </div>
+                        
+                        <div class="result-item">
+                            <span class="result-label">Full Name:</span>
+                            <span class="result-value">${extractedFields.full_name || 'N/A'}</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Income:</span>
+                            <span class="result-value">${extractedFields.income ? '$' + extractedFields.income.toLocaleString() : 'N/A'}</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Credit Score:</span>
+                            <span class="result-value">${extractedFields.credit_score || 'N/A'}</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Loan Amount:</span>
+                            <span class="result-value">${extractedFields.loan_amount ? '$' + extractedFields.loan_amount.toLocaleString() : 'N/A'}</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Employment Status:</span>
+                            <span class="result-value">${extractedFields.employment_status || 'N/A'}</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Visa Status:</span>
+                            <span class="result-value">${extractedFields.visa_status || 'N/A'}</span>
+                        </div>
+                    </div>`;
+            }
+            
+            result.innerHTML = resultHTML;
+            result.style.display = 'block';
+        }
+
+        // Add CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideInRight {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes slideOutRight {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(100%); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html> 

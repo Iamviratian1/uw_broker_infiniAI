@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>infiniAI Underwriter - Dashboard</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary-color: #7c3aed;
+            --success-color: #059669;
+            --warning-color: #d97706;
+            --error-color: #dc2626;
+            --info-color: #0891b2;
+            --background: #f8fafc;
+            --surface: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--background);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .logo-text {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .nav-tab {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            background: var(--surface);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .nav-tab.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .nav-tab:hover {
+            transform: translateY(-1px);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .stat-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.1rem;
+        }
+
+        .stat-icon.received { background: var(--info-color); }
+        .stat-icon.pending { background: var(--warning-color); }
+        .stat-icon.completed { background: var(--success-color); }
+        .stat-icon.approved { background: var(--success-color); }
+        .stat-icon.rejected { background: var(--error-color); }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-change {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .stat-change.positive { color: var(--success-color); }
+        .stat-change.negative { color: var(--error-color); }
+
+        /* Main Content */
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .card-icon {
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* Structured Comments */
+        .comment-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .comment-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            background: var(--background);
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .comment-icon {
+            color: var(--primary-color);
+            font-size: 1.1rem;
+        }
+
+        .comment-title {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .comment-content {
+            background: var(--background);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .comment-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            margin: 0.5rem 0;
+            background: var(--surface);
+            border-radius: 6px;
+            border-left: 3px solid var(--primary-color);
+        }
+
+        .comment-label {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .comment-value {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-approved {
+            background: rgba(5, 150, 105, 0.1);
+            color: var(--success-color);
+        }
+
+        .status-pending {
+            background: rgba(217, 119, 6, 0.1);
+            color: var(--warning-color);
+        }
+
+        .status-rejected {
+            background: rgba(220, 38, 38, 0.1);
+            color: var(--error-color);
+        }
+
+        .status-completed {
+            background: rgba(5, 150, 105, 0.1);
+            color: var(--success-color);
+        }
+
+        /* Recent Applications */
+        .application-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            margin: 0.75rem 0;
+            background: var(--background);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .application-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary-color);
+        }
+
+        .application-info h4 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .application-info p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Upload Section */
+        .upload-section {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .upload-area {
+            border: 3px dashed var(--border);
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: var(--background);
+            margin-bottom: 1rem;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary-color);
+            background: rgba(37, 99, 235, 0.02);
+        }
+
+        .upload-icon {
+            font-size: 2rem;
+            color: var(--primary-color);
+            margin-bottom: 0.75rem;
+        }
+
+        .upload-text {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-hint {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.3);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-container {
+                padding: 1rem;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .nav-tabs {
+                flex-wrap: wrap;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="logo-text">infiniAI Underwriter</div>
+            </div>
+            <nav class="nav-tabs">
+                <button class="nav-tab active" onclick="showTab('dashboard')">
+                    <i class="fas fa-chart-line"></i> Dashboard
+                </button>
+                <button class="nav-tab" onclick="showTab('upload')">
+                    <i class="fas fa-upload"></i> Upload
+                </button>
+                <button class="nav-tab" onclick="showTab('applications')">
+                    <i class="fas fa-list"></i> Applications
+                </button>
+            </nav>
+            <div class="header-actions">
+                <button class="btn btn-primary" onclick="createNewApplication()">
+                    <i class="fas fa-plus"></i>
+                    New Application
+                </button>
+            </div>
+        </header>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard-tab" class="tab-content">
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card fade-in-up">
+                    <div class="stat-header">
+                        <span class="stat-title">Total Applications</span>
+                        <div class="stat-icon received">
+                            <i class="fas fa-file-alt"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="total-applications">1,247</div>
+                    <div class="stat-change positive">
+                        <i class="fas fa-arrow-up"></i> +12% from last month
+                    </div>
+                </div>
+
+                <div class="stat-card fade-in-up">
+                    <div class="stat-header">
+                        <span class="stat-title">Pending Review</span>
+                        <div class="stat-icon pending">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="pending-applications">89</div>
+                    <div class="stat-change">
+                        <i class="fas fa-minus"></i> No change
+                    </div>
+                </div>
+
+                <div class="stat-card fade-in-up">
+                    <div class="stat-header">
+                        <span class="stat-title">Completed</span>
+                        <div class="stat-icon completed">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="completed-applications">1,158</div>
+                    <div class="stat-change positive">
+                        <i class="fas fa-arrow-up"></i> +8% from last month
+                    </div>
+                </div>
+
+                <div class="stat-card fade-in-up">
+                    <div class="stat-header">
+                        <span class="stat-title">Approved</span>
+                        <div class="stat-icon approved">
+                            <i class="fas fa-thumbs-up"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="approved-applications">892</div>
+                    <div class="stat-change positive">
+                        <i class="fas fa-arrow-up"></i> +15% from last month
+                    </div>
+                </div>
+
+                <div class="stat-card fade-in-up">
+                    <div class="stat-header">
+                        <span class="stat-title">Rejected</span>
+                        <div class="stat-icon rejected">
+                            <i class="fas fa-times-circle"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="rejected-applications">266</div>
+                    <div class="stat-change negative">
+                        <i class="fas fa-arrow-down"></i> -5% from last month
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <!-- Structured Comments Section -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon">
+                            <i class="fas fa-comments"></i>
+                        </div>
+                        <h3 class="card-title">Application Analysis & Comments</h3>
+                    </div>
+
+                    <div class="comment-section">
+                        <div class="comment-header">
+                            <i class="fas fa-info-circle comment-icon"></i>
+                            <span class="comment-title">Application Overview</span>
+                        </div>
+                        <div class="comment-content" id="overview-content">
+                            <div class="comment-item">
+                                <span class="comment-label">Application ID:</span>
+                                <span class="comment-value" id="analysis-app-id">Loading...</span>
+                            </div>
+                            <div class="comment-item">
+                                <span class="comment-label">Submission Date:</span>
+                                <span class="comment-value" id="analysis-submission-date">Loading...</span>
+                            </div>
+                            <div class="comment-item">
+                                <span class="comment-label">Status:</span>
+                                <span class="status-badge" id="analysis-status">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="comment-section">
+                        <div class="comment-header">
+                            <i class="fas fa-chart-bar comment-icon"></i>
+                            <span class="comment-title">Financial Assessment</span>
+                        </div>
+                        <div class="comment-content" id="financial-content">
+                            <div class="comment-item">
+                                <span class="comment-label">Income Verification:</span>
+                                <span class="comment-value" id="analysis-income">Loading...</span>
+                            </div>
+                            <div class="comment-item">
+                                <span class="comment-label">Credit Score:</span>
+                                <span class="comment-value" id="analysis-credit-score">Loading...</span>
+                            </div>
+                            <div class="comment-item">
+                                <span class="comment-label">GDS Ratio:</span>
+                                <span class="comment-value" id="analysis-gds">Loading...</span>
+                            </div>
+                            <div class="comment-item">
+                                <span class="comment-label">TDS Ratio:</span>
+                                <span class="comment-value" id="analysis-tds">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="comment-section">
+                        <div class="comment-header">
+                            <i class="fas fa-clipboard-check comment-icon"></i>
+                            <span class="comment-title">Documentation Review</span>
+                        </div>
+                        <div class="comment-content" id="documentation-content">
+                            <div class="comment-item">
+                                <span class="comment-label">Tax Returns:</span>
+                                <span class="comment-value" id="analysis-tax-returns">Loading...</span>
+                            </div>
+                            <div class="comment-item">
+                                <span class="comment-label">Bank Statements:</span>
+                                <span class="comment-value" id="analysis-bank-statements">Loading...</span>
+                            </div>
+                            <div class="comment-item">
+                                <span class="comment-label">Employment Letter:</span>
+                                <span class="comment-value" id="analysis-employment-letter">Loading...</span>
+                            </div>
+                            <div class="comment-item">
+                                <span class="comment-label">Credit Report:</span>
+                                <span class="comment-value" id="analysis-credit-report">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="comment-section">
+                        <div class="comment-header">
+                            <i class="fas fa-lightbulb comment-icon"></i>
+                            <span class="comment-title">AI Analysis Summary</span>
+                        </div>
+                        <div class="comment-content" id="ai-content">
+                            <div class="comment-item">
+                                <span class="comment-label">Confidence Score:</span>
+                                <span class="comment-value" id="analysis-confidence">Loading...</span>
+                            </div>
+                            <div class="comment-item">
+                                <span class="comment-label">Risk Assessment:</span>
+                                <span class="comment-value" id="analysis-risk">Loading...</span>
+                            </div>
+                            <div class="comment-item">
+                                <span class="comment-label">Recommendation:</span>
+                                <span class="comment-value" id="analysis-recommendation">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Applications -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon">
+                            <i class="fas fa-history"></i>
+                        </div>
+                        <h3 class="card-title">Recent Applications</h3>
+                    </div>
+
+                    <div class="application-item">
+                        <div class="application-info">
+                            <h4>#APP-2024-002</h4>
+                            <p>John Smith - $350,000 Mortgage</p>
+                        </div>
+                        <span class="status-badge status-pending">Pending</span>
+                    </div>
+
+                    <div class="application-item">
+                        <div class="application-info">
+                            <h4>#APP-2024-003</h4>
+                            <p>Sarah Johnson - $280,000 Refinance</p>
+                        </div>
+                        <span class="status-badge status-approved">Approved</span>
+                    </div>
+
+                    <div class="application-item">
+                        <div class="application-info">
+                            <h4>#APP-2024-004</h4>
+                            <p>Michael Brown - $420,000 Purchase</p>
+                        </div>
+                        <span class="status-badge status-rejected">Rejected</span>
+                    </div>
+
+                    <div class="application-item">
+                        <div class="application-info">
+                            <h4>#APP-2024-005</h4>
+                            <p>Emily Davis - $195,000 Condo</p>
+                        </div>
+                        <span class="status-badge status-completed">Completed</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Tab -->
+        <div id="upload-tab" class="tab-content" style="display: none;">
+            <div class="upload-section">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <i class="fas fa-upload"></i>
+                    </div>
+                    <h3 class="card-title">Upload New Application</h3>
+                </div>
+
+                <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                    <div class="upload-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <div class="upload-text">Drag & Drop your documents here</div>
+                    <div class="upload-hint">or click to browse files (PDF, DOCX, JPG, PNG)</div>
+                    <input type="file" id="fileInput" style="display: none;" multiple accept=".pdf,.docx,.jpg,.jpeg,.png">
+                </div>
+
+                <div id="selectedFiles"></div>
+
+                <button class="btn btn-primary" onclick="uploadFiles()">
+                    <i class="fas fa-play"></i>
+                    Process Application
+                </button>
+            </div>
+        </div>
+
+        <!-- Applications Tab -->
+        <div id="applications-tab" class="tab-content" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <i class="fas fa-list"></i>
+                    </div>
+                    <h3 class="card-title">All Applications</h3>
+                </div>
+                
+                <div style="margin-bottom: 1rem;">
+                    <input type="text" placeholder="Search applications..." style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 8px;">
+                </div>
+
+                <div class="application-item">
+                    <div class="application-info">
+                        <h4>#APP-2024-001</h4>
+                        <p>Alice Johnson - $320,000 Mortgage</p>
+                    </div>
+                    <span class="status-badge status-approved">Approved</span>
+                </div>
+
+                <div class="application-item">
+                    <div class="application-info">
+                        <h4>#APP-2024-002</h4>
+                        <p>John Smith - $350,000 Mortgage</p>
+                    </div>
+                    <span class="status-badge status-pending">Pending</span>
+                </div>
+
+                <div class="application-item">
+                    <div class="application-info">
+                        <h4>#APP-2024-003</h4>
+                        <p>Sarah Johnson - $280,000 Refinance</p>
+                    </div>
+                    <span class="status-badge status-approved">Approved</span>
+                </div>
+
+                <div class="application-item">
+                    <div class="application-info">
+                        <h4>#APP-2024-004</h4>
+                        <p>Michael Brown - $420,000 Purchase</p>
+                    </div>
+                    <span class="status-badge status-rejected">Rejected</span>
+                </div>
+
+                <div class="application-item">
+                    <div class="application-info">
+                        <h4>#APP-2024-005</h4>
+                        <p>Emily Davis - $195,000 Condo</p>
+                    </div>
+                    <span class="status-badge status-completed">Completed</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching functionality
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.style.display = 'none';
+            });
+
+            // Remove active class from all nav tabs
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName + '-tab').style.display = 'block';
+
+            // Add active class to clicked nav tab
+            event.target.classList.add('active');
+        }
+
+        // File upload functionality
+        function uploadFiles() {
+            const fileInput = document.getElementById('fileInput');
+            const files = fileInput.files;
+            
+            if (files.length === 0) {
+                alert('Please select at least one file');
+                return;
+            }
+
+            // Simulate file upload
+            alert('Files uploaded successfully! Processing application...');
+            
+            // Reset file input
+            fileInput.value = '';
+            document.getElementById('selectedFiles').innerHTML = '';
+        }
+
+        // File input change handler
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const files = Array.from(e.target.files);
+            const selectedFilesDiv = document.getElementById('selectedFiles');
+            
+            selectedFilesDiv.innerHTML = '';
+            
+            files.forEach(file => {
+                const fileItem = document.createElement('div');
+                fileItem.style.cssText = `
+                    padding: 0.75rem;
+                    margin: 0.5rem 0;
+                    background: var(--background);
+                    border-radius: 6px;
+                    border: 1px solid var(--border);
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                `;
+                
+                fileItem.innerHTML = `
+                    <div>
+                        <div style="font-weight: 600; color: var(--text-primary);">${file.name}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-secondary);">${(file.size / 1024 / 1024).toFixed(2)} MB</div>
+                    </div>
+                    <button onclick="this.parentElement.remove()" style="background: var(--error-color); color: white; border: none; border-radius: 4px; padding: 0.25rem 0.5rem; cursor: pointer;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                
+                selectedFilesDiv.appendChild(fileItem);
+            });
+        });
+
+        // Drag and drop functionality
+        const uploadArea = document.querySelector('.upload-area');
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = 'var(--primary-color)';
+            uploadArea.style.background = 'rgba(37, 99, 235, 0.05)';
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.borderColor = 'var(--border)';
+            uploadArea.style.background = 'var(--background)';
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = 'var(--border)';
+            uploadArea.style.background = 'var(--background)';
+            
+            const files = Array.from(e.dataTransfer.files);
+            const fileInput = document.getElementById('fileInput');
+            
+            // Create a new FileList-like object
+            const dt = new DataTransfer();
+            files.forEach(file => dt.items.add(file));
+            fileInput.files = dt.files;
+            
+            // Trigger change event
+            fileInput.dispatchEvent(new Event('change'));
+        });
+
+        // Fetch real dashboard statistics from backend
+        async function updateStats() {
+            try {
+                const response = await fetch('http://localhost:8000/dashboard/stats');
+                if (!response.ok) {
+                    throw new Error('Failed to fetch dashboard stats');
+                }
+                
+                const stats = await response.json();
+                
+                document.getElementById('total-applications').textContent = stats.total.toLocaleString();
+                document.getElementById('pending-applications').textContent = stats.pending;
+                document.getElementById('completed-applications').textContent = stats.completed.toLocaleString();
+                document.getElementById('approved-applications').textContent = stats.approved.toLocaleString();
+                document.getElementById('rejected-applications').textContent = stats.rejected.toLocaleString();
+                
+                console.log('Dashboard stats updated:', stats);
+            } catch (error) {
+                console.error('Error fetching dashboard stats:', error);
+                // Fallback to showing 0 if backend is not available
+                document.getElementById('total-applications').textContent = '0';
+                document.getElementById('pending-applications').textContent = '0';
+                document.getElementById('completed-applications').textContent = '0';
+                document.getElementById('approved-applications').textContent = '0';
+                document.getElementById('rejected-applications').textContent = '0';
+            }
+        }
+
+        // Fetch recent applications from backend
+        async function updateRecentApplications() {
+            try {
+                const response = await fetch('http://localhost:8000/dashboard/applications?limit=5');
+                if (!response.ok) {
+                    throw new Error('Failed to fetch recent applications');
+                }
+                
+                const applications = await response.json();
+                const recentAppsContainer = document.querySelector('.card:has(.card-title:contains("Recent Applications")) .application-item').parentElement;
+                
+                // Clear existing items
+                const existingItems = recentAppsContainer.querySelectorAll('.application-item');
+                existingItems.forEach(item => item.remove());
+                
+                // Add new items
+                applications.forEach(app => {
+                    const appItem = document.createElement('div');
+                    appItem.className = 'application-item';
+                    appItem.innerHTML = `
+                        <div class="application-info">
+                            <h4>#APP-${app.id.toString().padStart(6, '0')}</h4>
+                            <p>${app.full_name || 'Unknown'} - $${app.loan_amount?.toLocaleString() || '0'} ${app.loan_type || 'Mortgage'}</p>
+                        </div>
+                        <span class="status-badge status-${app.application_status || 'pending'}">${app.application_status || 'Pending'}</span>
+                    `;
+                    recentAppsContainer.appendChild(appItem);
+                });
+                
+                console.log('Recent applications updated:', applications);
+            } catch (error) {
+                console.error('Error fetching recent applications:', error);
+            }
+        }
+
+        // Fetch and display application analysis
+        async function updateApplicationAnalysis(applicationId = 1) {
+            try {
+                const response = await fetch(`http://localhost:8000/dashboard/analysis/${applicationId}`);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch application analysis');
+                }
+                
+                const analysis = await response.json();
+                
+                // Update Application Overview
+                document.getElementById('analysis-app-id').textContent = `#APP-${analysis.application_id.toString().padStart(6, '0')}`;
+                document.getElementById('analysis-submission-date').textContent = analysis.submission_date;
+                
+                const statusElement = document.getElementById('analysis-status');
+                statusElement.textContent = analysis.status.charAt(0).toUpperCase() + analysis.status.slice(1);
+                statusElement.className = `status-badge status-${analysis.status}`;
+                
+                // Update Financial Assessment
+                const income = analysis.financial_assessment.income;
+                document.getElementById('analysis-income').textContent = income ? 
+                    `✅ Verified - $${income.toLocaleString()} annually` : 
+                    '❌ Not provided';
+                
+                const creditScore = analysis.financial_assessment.credit_score;
+                document.getElementById('analysis-credit-score').textContent = creditScore ? 
+                    `${creditScore} (${creditScore >= 700 ? 'Good' : creditScore >= 650 ? 'Fair' : 'Poor'})` : 
+                    '❌ Not provided';
+                
+                const gds = analysis.financial_assessment.gds_ratio;
+                document.getElementById('analysis-gds').textContent = gds ? 
+                    `${gds}% (${gds <= 32 ? 'Within limits' : 'Above limits'})` : 
+                    '❌ Cannot calculate';
+                
+                const tds = analysis.financial_assessment.tds_ratio;
+                document.getElementById('analysis-tds').textContent = tds ? 
+                    `${tds}% (${tds <= 40 ? 'Within limits' : 'Above limits'})` : 
+                    '❌ Cannot calculate';
+                
+                // Update Documentation Review
+                document.getElementById('analysis-tax-returns').textContent = analysis.documentation.has_tax_returns ? 
+                    '✅ Submitted and verified' : '❌ Not provided';
+                
+                document.getElementById('analysis-bank-statements').textContent = analysis.documentation.has_bank_statements ? 
+                    '✅ 3 months provided' : '❌ Not provided';
+                
+                document.getElementById('analysis-employment-letter').textContent = analysis.documentation.has_employment_letter ? 
+                    '✅ Full-time position confirmed' : '❌ Not provided';
+                
+                document.getElementById('analysis-credit-report').textContent = analysis.documentation.has_credit_report ? 
+                    '✅ Clean history' : '❌ Not provided';
+                
+                // Update AI Analysis Summary
+                const confidence = analysis.ai_analysis.confidence_score;
+                document.getElementById('analysis-confidence').textContent = `${confidence}% (${confidence >= 80 ? 'High' : confidence >= 60 ? 'Medium' : 'Low'} Confidence)`;
+                
+                document.getElementById('analysis-risk').textContent = analysis.ai_analysis.risk_assessment;
+                document.getElementById('analysis-recommendation').textContent = analysis.ai_analysis.recommendation;
+                
+                console.log('Application analysis updated:', analysis);
+            } catch (error) {
+                console.error('Error fetching application analysis:', error);
+                // Show error state
+                document.getElementById('analysis-app-id').textContent = 'Error loading data';
+                document.getElementById('analysis-submission-date').textContent = 'Error loading data';
+                document.getElementById('analysis-status').textContent = 'Error loading data';
+            }
+        }
+
+        // Show notification function
+        function showNotification(message, type = 'info') {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 1rem 1.5rem;
+                border-radius: 8px;
+                color: white;
+                font-weight: 600;
+                z-index: 1000;
+                animation: slideIn 0.3s ease-out;
+                max-width: 300px;
+            `;
+            
+            // Set background color based on type
+            switch(type) {
+                case 'success':
+                    notification.style.background = '#10b981';
+                    break;
+                case 'error':
+                    notification.style.background = '#ef4444';
+                    break;
+                case 'warning':
+                    notification.style.background = '#f59e0b';
+                    break;
+                default:
+                    notification.style.background = '#3b82f6';
+            }
+            
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            // Remove notification after 3 seconds
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease-out';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        // Create new application function
+        function createNewApplication() {
+            // Clear any existing application ID
+            currentApplicationId = null;
+            
+            // Show upload tab
+            showTab('upload');
+            
+            // Clear any existing files
+            document.getElementById('fileInput').value = '';
+            document.getElementById('selectedFiles').innerHTML = '';
+            
+            // Show notification
+            showNotification('New application started! Please upload your documents.', 'info');
+            
+            console.log('New application created');
+        }
+
+        // Initialize dashboard with real data
+        updateStats();
+        updateRecentApplications();
+        updateApplicationAnalysis(1); // Load analysis for application ID 1
+        
+        // Refresh data every 30 seconds
+        setInterval(() => {
+            updateStats();
+            updateRecentApplications();
+            updateApplicationAnalysis(1);
+        }, 30000);
+    </script>
+</body>
+</html> 
