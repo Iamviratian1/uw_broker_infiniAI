@@ -1,13 +1,20 @@
+"""
+Database configuration for the AI-Powered Loan Underwriting System
+SQLAlchemy database setup with support for both SQLite and PostgreSQL
+"""
+
+import os
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
-import os
 from dotenv import load_dotenv
 
+from app.config import DATABASE_URL
+
+# Load environment variables
 load_dotenv()
 
 # Database configuration - supports both SQLite (local) and PostgreSQL (Supabase)
-# Set USE_SUPABASE=true in .env to use Supabase, otherwise uses SQLite
 USE_SUPABASE = os.getenv("USE_SUPABASE", "false").lower() == "true"
 
 if USE_SUPABASE:
@@ -20,6 +27,7 @@ if USE_SUPABASE:
         raise ValueError("SUPABASE_DB_URL environment variable is required when USE_SUPABASE=true")
     
     DATABASE_URL = SUPABASE_DB_URL
+    
     # Add connection pooling and retry settings for Supabase
     engine = create_engine(
         DATABASE_URL,
@@ -34,14 +42,28 @@ if USE_SUPABASE:
     )
 else:
     # Local SQLite configuration
-    DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./loan_underwriting.db")
-    engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False} if "sqlite" in DATABASE_URL else {})
+    engine = create_engine(
+        DATABASE_URL, 
+        connect_args={"check_same_thread": False} if "sqlite" in DATABASE_URL else {}
+    )
 
+# Create session factory
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+# Create base class for models
 Base = declarative_base()
 
-# Dependency to get database session
+
 def get_db():
+    """
+    Dependency to get database session
+    
+    Yields:
+        Session: SQLAlchemy database session
+        
+    Note:
+        Automatically handles session cleanup and rollback on errors
+    """
     db = SessionLocal()
     try:
         yield db

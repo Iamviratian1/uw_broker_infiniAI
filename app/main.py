@@ -1,272 +1,258 @@
+"""
+AI-Powered Loan Underwriting API
+Optimized FastAPI application using LangChain orchestration
+"""
+
 import os
+import logging
+from pathlib import Path
+from typing import List, Optional
+import json
+
+# Load environment variables from .env file
+from dotenv import load_dotenv
+load_dotenv()
+
 from fastapi import FastAPI, File, UploadFile, HTTPException, Depends, Form
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
-from typing import List
-import json
 
-from .database import get_db, engine
-from .models import Base, Application
-from .agents.workflow_orchestrator import WorkflowOrchestrator
+from app.database import get_db, engine
+from app.models import Base, Application
+from app.agents.langchain_orchestrator import LangChainOrchestrator
+from app.config import (
+    API_TITLE, API_VERSION, API_DESCRIPTION, 
+    CORS_ORIGINS, UPLOADS_DIR, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
+)
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
 
+# Initialize FastAPI app
 app = FastAPI(
-    title="AI-Powered Loan Underwriting API",
-    description="Modular agent-based loan underwriting system with OpenAI GPT integration",
-    version="1.0.0"
+    title=API_TITLE,
+    description=API_DESCRIPTION,
+    version=API_VERSION
 )
 
 # Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allows all origins
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],  # Allows all methods
-    allow_headers=["*"],  # Allows all headers
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
-# Initialize workflow orchestrator
-orchestrator = WorkflowOrchestrator()
+# Initialize LangChain orchestrator
+orchestrator = LangChainOrchestrator()
+
+# Ensure uploads directory exists
+UPLOADS_DIR.mkdir(exist_ok=True)
+
 
 @app.post("/upload-documents")
 async def upload_documents(
     files: List[UploadFile] = File(...),
-    application_id: int = Form(None),  # Optional application ID for returning users (from FormData)
+    application_id: Optional[int] = Form(None),
     db: Session = Depends(get_db)
 ):
     """
-    Upload multiple documents for AI-powered loan underwriting analysis.
+    Upload and process documents for AI-powered loan underwriting analysis.
     
-    This endpoint processes uploaded documents through a complete workflow:
-    1. Document upload and validation
-    2. Text extraction from various file formats
-    3. AI-powered parsing using OpenAI GPT
-    4. Underwriting rules evaluation
-    5. Database storage and response generation
+    This endpoint uses LangChain orchestration for:
+    - Document validation and storage
+    - Text extraction from multiple formats
+    - AI-powered field parsing
+    - Underwriting rules evaluation
     
     Supported file types: PDF, DOCX, JPG, PNG
-    
-    For returning users, provide user_id to link to previous applications.
     """
-    
     try:
-        # Process the complete workflow
+        logger.info(f"Processing {len(files)} files for application {application_id}")
+        
+        # Process application using LangChain orchestrator
+        # Pass the UploadFile objects directly to let the DocumentUploadAgent handle file saving
         result = await orchestrator.process_application(files, db, application_id)
         
+        logger.info(f"Application processed successfully: {result.application_id}")
         return result
         
     except Exception as e:
+        logger.error(f"Error processing application: {e}")
         raise HTTPException(
             status_code=500,
             detail=f"Error processing application: {str(e)}"
         )
 
+
 @app.get("/health")
 async def health_check():
     """Health check endpoint"""
     return {
-        "status": "healthy", 
-        "message": "AI-Powered Loan Underwriting API is running",
-        "version": "1.0.0"
+        "status": "healthy",
+        "message": f"{API_TITLE} is running",
+        "version": API_VERSION,
+        "orchestrator": "LangChain"
     }
+
 
 @app.get("/applications/{application_id}")
 async def get_application(application_id: int, db: Session = Depends(get_db)):
     """Get application details by ID"""
-    application = db.query(Application).filter(Application.id == application_id).first()
-    if not application:
-        raise HTTPException(status_code=404, detail="Application not found")
-    return application
+    try:
+        application = db.query(Application).filter(Application.id == application_id).first()
+        if not application:
+            raise HTTPException(status_code=404, detail="Application not found")
+        return application
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error retrieving application {application_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.get("/applications")
 async def list_applications(
-    skip: int = 0, 
-    limit: int = 100, 
+    skip: int = 0,
+    limit: int = DEFAULT_PAGE_SIZE,
     db: Session = Depends(get_db)
 ):
     """List all applications with pagination"""
-    applications = db.query(Application).offset(skip).limit(limit).all()
-    return applications
+    try:
+        # Validate pagination parameters
+        if limit > MAX_PAGE_SIZE:
+            limit = MAX_PAGE_SIZE
+        if skip < 0:
+            skip = 0
+            
+        applications = db.query(Application).offset(skip).limit(limit).all()
+        return applications
+    except Exception as e:
+        logger.error(f"Error listing applications: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.get("/application-status/{application_id}")
 async def get_application_status(application_id: int, db: Session = Depends(get_db)):
-    """Get the status of a specific application"""
-    application = db.query(Application).filter(Application.id == application_id).first()
-    
-    if not application:
-        raise HTTPException(status_code=404, detail="Application not found")
-    
-    return {
-        "application_id": application_id,
-        "application": {
-            "id": application.id,
-            "status": application.application_status,
-            "decision": application.decision,
-            "score": application.score,
-            "reason": application.reason,
-            "created_at": application.created_at,
-            "updated_at": application.updated_at
-        }
-    }
-
-@app.get("/continue-application/{application_id}")
-async def continue_application(application_id: int, db: Session = Depends(get_db)):
-    """Get information about what documents are still needed for a specific application"""
-    application = db.query(Application).filter(
-        Application.id == application_id,
-        Application.decision == "missing_documents"
-    ).first()
-    
-    if not application:
-        raise HTTPException(status_code=404, detail="Application not found or not incomplete")
-    
-    return {
-        "application_id": application_id,
-        "current_status": application.application_status,
-        "missing_documents": application.reason,  # Contains the missing documents list
-        "last_updated": application.updated_at,
-        "message": "Please upload the missing documents to continue your application"
-    }
-
-@app.get("/dashboard/stats")
-async def get_dashboard_stats(db: Session = Depends(get_db)):
-    """Get dashboard statistics from the database"""
+    """Get the status of a specific application with detailed missing document information"""
     try:
-        # Get total applications
-        total_applications = db.query(Application).count()
-        
-        # Get applications by status
-        pending_applications = db.query(Application).filter(
-            Application.application_status == "pending"
-        ).count()
-        
-        completed_applications = db.query(Application).filter(
-            Application.application_status.in_(["approved", "rejected", "conditional_approve", "rework"])
-        ).count()
-        
-        approved_applications = db.query(Application).filter(
-            Application.application_status == "approved"
-        ).count()
-        
-        rejected_applications = db.query(Application).filter(
-            Application.application_status == "rejected"
-        ).count()
-        
-        return {
-            "total": total_applications,
-            "pending": pending_applications,
-            "completed": completed_applications,
-            "approved": approved_applications,
-            "rejected": rejected_applications
-        }
+        result = await orchestrator.get_application_status(application_id, db)
+        if "error" in result:
+            raise HTTPException(status_code=404, detail=result["error"])
+        return result
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching dashboard stats: {str(e)}")
+        logger.error(f"Error getting application status: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/dashboard/applications")
-async def get_dashboard_applications(db: Session = Depends(get_db), limit: int = 10):
-    """Get recent applications for dashboard"""
-    try:
-        applications = db.query(Application).order_by(
-            Application.created_at.desc()
-        ).limit(limit).all()
-        
-        return [
-            {
-                "id": app.id,
-                "full_name": app.full_name,
-                "loan_amount": app.loan_amount,
-                "loan_type": app.loan_type,
-                "application_status": app.application_status,
-                "created_at": app.created_at.isoformat() if app.created_at else None
-            }
-            for app in applications
-        ]
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching applications: {str(e)}")
 
-@app.get("/dashboard/analysis/{application_id}")
-async def get_application_analysis(application_id: int, db: Session = Depends(get_db)):
-    """Get detailed analysis for a specific application"""
+@app.get("/application-details/{application_id}")
+async def get_application_details(application_id: int, db: Session = Depends(get_db)):
+    """Get detailed application information including missing documents and recommendations"""
     try:
         application = db.query(Application).filter(Application.id == application_id).first()
-        
         if not application:
             raise HTTPException(status_code=404, detail="Application not found")
         
-        # Use stored underwriting metrics from database
-        gds_ratio = application.gds_ratio
-        tds_ratio = application.tds_ratio
-        stress_test_passed = application.stress_test_passed
-        employment_stability_score = application.employment_stability_score
-        credit_history_score = application.credit_history_score
+        # Get missing document recommendations
+        missing_docs = await orchestrator.get_missing_document_recommendations(application_id, db)
         
         # Parse confidence scores
         confidence_scores = {}
         if application.confidence_scores:
             try:
                 confidence_scores = json.loads(application.confidence_scores)
-            except:
+            except json.JSONDecodeError:
                 confidence_scores = {}
-        
-        # Calculate overall confidence
-        if confidence_scores:
-            confident_fields = sum(1 for score in confidence_scores.values() if score)
-            total_fields = len(confidence_scores)
-            overall_confidence = (confident_fields / total_fields) * 100 if total_fields > 0 else 0
-        else:
-            overall_confidence = 0
         
         return {
             "application_id": application.id,
-            "full_name": application.full_name,
-            "submission_date": application.created_at.strftime("%B %d, %Y") if application.created_at else "Unknown",
-            "status": application.application_status or "pending",
-            "decision": application.decision or "pending",
-            "financial_assessment": {
+            "status": application.application_status,
+            "decision": application.decision,
+            "score": application.score,
+            "reason": application.reason,
+            "confidence_scores": confidence_scores,
+            "created_at": application.created_at.isoformat() if application.created_at else None,
+            "updated_at": application.updated_at.isoformat() if application.updated_at else None,
+            "missing_documents": missing_docs,
+            "can_upload_more": application.application_status in ["pending", "incomplete", "missing_documents"],
+            "application_data": {
+                "full_name": application.full_name,
                 "income": application.income,
                 "credit_score": application.credit_score,
-                "gds_ratio": round(gds_ratio, 1) if gds_ratio else None,
-                "tds_ratio": round(tds_ratio, 1) if tds_ratio else None,
                 "loan_amount": application.loan_amount,
-                "loan_type": application.loan_type
-            },
-            "underwriting_metrics": {
-                "gds_ratio": round(gds_ratio, 1) if gds_ratio else None,
-                "tds_ratio": round(tds_ratio, 1) if tds_ratio else None,
-                "stress_test_passed": stress_test_passed,
-                "employment_stability_score": employment_stability_score,
-                "credit_history_score": credit_history_score
-            },
-            "documentation": {
-                "has_tax_returns": application.income is not None,
-                "has_bank_statements": True,  # Assuming if application exists, documents were uploaded
-                "has_employment_letter": application.employment_status is not None,
-                "has_credit_report": application.credit_score is not None
-            },
-            "ai_analysis": {
-                "confidence_score": round(overall_confidence, 1),
-                "risk_assessment": "Low Risk" if overall_confidence > 80 else "Medium Risk" if overall_confidence > 60 else "High Risk",
-                "recommendation": application.decision or "Pending Review"
-            },
-            "confidence_scores": confidence_scores
+                "employment_status": application.employment_status,
+                "job_title": application.job_title,
+                "employer_name": application.employer_name,
+                "age": application.age,
+                "visa_status": application.visa_status,
+                "marital_status": application.marital_status,
+                "monthly_expenses": application.monthly_expenses,
+                "down_payment": application.down_payment,
+                "property_value": application.property_value,
+                "number_of_dependents": application.number_of_dependents,
+                "existing_loans": application.existing_loans,
+                "gds_ratio": application.gds_ratio,
+                "tds_ratio": application.tds_ratio,
+                "stress_test_passed": application.stress_test_passed,
+                "employment_stability_score": application.employment_stability_score,
+                "credit_history_score": application.credit_history_score
+            }
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error getting application details: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/dashboard/stats")
+async def get_dashboard_stats(db: Session = Depends(get_db)):
+    """Get dashboard statistics"""
+    try:
+        total_applications = db.query(Application).count()
+        pending_applications = db.query(Application).filter(
+            Application.application_status == "pending"
+        ).count()
+        approved_applications = db.query(Application).filter(
+            Application.decision == "approve"
+        ).count()
+        rejected_applications = db.query(Application).filter(
+            Application.decision == "reject"
+        ).count()
+        
+        return {
+            "total_applications": total_applications,
+            "pending_applications": pending_applications,
+            "approved_applications": approved_applications,
+            "rejected_applications": rejected_applications
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching application analysis: {str(e)}")
+        logger.error(f"Error fetching dashboard stats: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.get("/")
 async def root():
     """Root endpoint with API information"""
     return {
-        "message": "AI-Powered Loan Underwriting API",
-        "version": "1.0.0",
+        "message": API_TITLE,
+        "version": API_VERSION,
+        "orchestrator": "LangChain",
         "endpoints": {
             "upload_documents": "/upload-documents",
             "health": "/health",
             "applications": "/applications",
             "application_by_id": "/applications/{id}",
+            "application_status": "/application-status/{id}",
+            "dashboard_stats": "/dashboard/stats",
             "docs": "/docs"
         }
     } 

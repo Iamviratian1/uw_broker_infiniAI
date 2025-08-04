@@ -1,12 +1,46 @@
-from typing import Dict, Any
-from ..schemas import ParsedFields, UnderwritingDecision
+"""
+Rules Evaluator Agent for AI-Powered Loan Underwriting System
+Comprehensive Canadian mortgage underwriting rules and evaluation logic
+"""
 
-class RulesEvaluatorAgent:
-    """Agent responsible for evaluating parsed fields against comprehensive Canadian mortgage underwriting rules"""
+import json
+import logging
+from typing import Dict, Any, List, Optional
+from datetime import datetime
+
+from langchain.tools import BaseTool
+from pydantic import Field
+
+from app.config import (
+    MIN_CREDIT_SCORE, MAX_GDS_RATIO, MAX_TDS_RATIO, MIN_ANNUAL_INCOME
+)
+from app.schemas import ParsedFields, UnderwritingDecision
+
+logger = logging.getLogger(__name__)
+
+
+class RulesEvaluatorAgent(BaseTool):
+    """Agent responsible for evaluating loan applications against Canadian mortgage underwriting rules"""
+    
+    name = "rules_evaluator_agent"
+    description = "Evaluates loan applications against comprehensive Canadian mortgage underwriting rules"
+    critical_fields: Dict[str, Any] = Field(default_factory=dict, description="Critical fields configuration")
+    secondary_fields: Dict[str, Any] = Field(default_factory=dict, description="Secondary fields configuration")
+    rules: Dict[str, Any] = Field(default_factory=dict, description="Underwriting rules configuration")
     
     def __init__(self):
+        super().__init__()
+        self._setup_rules()
+    
+    def _setup_rules(self):
+        """Setup comprehensive underwriting rules"""
         # Define critical fields that are necessary for decision making
         self.critical_fields = {
+            "full_name": {
+                "required": True,
+                "min_value": None,  # String field
+                "documents": ["Government-issued ID", "Passport", "Driver's license", "Birth certificate"]
+            },
             "income": {
                 "required": True,
                 "min_value": 40000,
@@ -31,34 +65,62 @@ class RulesEvaluatorAgent:
                 "required": True,
                 "min_value": None,  # String field
                 "documents": ["Employment Letter with job title", "Employment contract", "Business card or professional license"]
+            },
+            "employer_name": {
+                "required": True,
+                "min_value": None,  # String field
+                "documents": ["Employment letter with employer name", "Pay stubs showing employer", "T4 slip with employer details"]
+            },
+            "monthly_expenses": {
+                "required": True,
+                "min_value": 0,
+                "documents": ["Bank statements (last 3 months)", "Utility bills", "Rent or mortgage payments", "Credit card statements", "Monthly expense breakdown"]
+            },
+            "age": {
+                "required": True,
+                "min_value": 18,
+                "max_value": 85,
+                "documents": ["Government-issued ID", "Passport", "Birth certificate", "Driver's license"]
+            },
+            "visa_status": {
+                "required": True,
+                "min_value": None,  # String field
+                "documents": ["Canadian Passport (if citizen)", "Permanent Resident Card", "Work Permit or Study Permit", "Immigration documents"]
+            },
+            "marital_status": {
+                "required": True,
+                "min_value": None,  # String field
+                "documents": ["Marriage certificate (if married)", "Divorce decree (if divorced)", "Personal information form"]
+            },
+            "loan_type": {
+                "required": True,
+                "min_value": None,  # String field
+                "documents": ["Purchase agreement (if buying)", "Refinancing application", "Loan application form"]
+            },
+            "existing_loans": {
+                "required": True,
+                "min_value": None,  # Array field
+                "documents": ["Credit Report showing existing loans", "Loan statements for current debts", "Student loan documentation"]
+            },
+            "number_of_dependents": {
+                "required": True,
+                "min_value": 0,
+                "max_value": 10,
+                "documents": ["Tax returns showing dependents", "Child support documentation", "Personal information form"]
             }
         }
         
         # Define secondary fields that help with decision making but aren't critical
         self.secondary_fields = {
-            "age": {
-                "documents": ["Driver's license", "Passport", "Birth certificate", "Government-issued ID"]
+            "down_payment": {
+                "required": False,
+                "min_value": 0,
+                "documents": []  # No specific documents required for down payment
             },
-            "monthly_expenses": {
-                "documents": ["Bank statements (last 3 months)", "Utility bills", "Rent or mortgage payments", "Credit card statements"]
-            },
-            "number_of_dependents": {
-                "documents": ["Tax returns showing dependents", "Child support documentation", "Personal information form"]
-            },
-            "visa_status": {
-                "documents": ["Canadian Passport (if citizen)", "Permanent Resident Card", "Work Permit or Study Permit", "Immigration documents"]
-            },
-            "marital_status": {
-                "documents": ["Marriage certificate (if married)", "Divorce decree (if divorced)", "Personal information form"]
-            },
-            "employer_name": {
-                "documents": ["Employment letter with employer name", "Pay stubs showing employer", "T4 slip with employer details"]
-            },
-            "loan_type": {
-                "documents": ["Purchase agreement (if buying)", "Refinancing application", "Loan application form"]
-            },
-            "existing_loans": {
-                "documents": ["Credit Report showing existing loans", "Loan statements for current debts", "Student loan documentation"]
+            "property_value": {
+                "required": False,
+                "min_value": 0,
+                "documents": []  # No specific documents required for property value
             }
         }
         
@@ -105,6 +167,46 @@ class RulesEvaluatorAgent:
             }
         }
     
+    def _run(self, parsed_fields: Dict[str, Any], confidence_scores: Dict[str, bool] = None) -> Dict[str, Any]:
+        """
+        Evaluate application against comprehensive Canadian mortgage underwriting rules
+        
+        Args:
+            parsed_fields: Dictionary containing parsed application fields
+            confidence_scores: Dictionary containing confidence scores for each field
+            
+        Returns:
+            Dictionary with comprehensive evaluation results including calculated metrics
+        """
+        try:
+            # Convert to ParsedFields object for evaluation
+            parsed_fields_obj = self._dict_to_parsed_fields(parsed_fields, confidence_scores)
+            
+            # Evaluate using the comprehensive logic
+            decision = self.evaluate_application(parsed_fields_obj)
+            
+            # Return both decision and updated parsed_fields with calculated metrics
+            return {
+                "status": "success",
+                "decision": decision.decision,
+                "score": decision.score,
+                "reason": decision.reason,
+                "missing_documents": getattr(decision, 'missing_documents', None),
+                # Return updated parsed_fields with calculated metrics
+                "parsed_fields": {
+                    **parsed_fields,  # Original fields
+                    "gds_ratio": parsed_fields_obj.gds_ratio,
+                    "tds_ratio": parsed_fields_obj.tds_ratio,
+                    "stress_test_passed": parsed_fields_obj.stress_test_passed,
+                    "employment_stability_score": parsed_fields_obj.employment_stability_score,
+                    "credit_history_score": parsed_fields_obj.credit_history_score
+                }
+            }
+            
+        except Exception as e:
+            logger.error(f"Rules evaluation error: {e}")
+            return {"status": "error", "message": str(e)}
+    
     def evaluate_application(self, parsed_fields: ParsedFields) -> UnderwritingDecision:
         """
         Evaluate parsed fields against comprehensive Canadian mortgage underwriting rules
@@ -136,18 +238,22 @@ class RulesEvaluatorAgent:
         missing_critical = self._check_missing_critical_fields(data)
         
         if missing_critical["missing_fields"]:
-            # We don't have enough information to make a decision
-            return UnderwritingDecision(
+            # Calculate a score based on available information, even with missing fields
+            available_score = self._calculate_available_information_score(data, missing_critical)
+            
+            decision = UnderwritingDecision(
                 decision="missing_documents",
-                score=0,
-                reason=self._generate_missing_documents_reason(missing_critical)
+                score=available_score,
+                reason=self._generate_missing_documents_reason(missing_critical, available_score)
             )
+            decision.missing_documents = self.get_missing_document_recommendations(data)
+            return decision
         
         # We have all critical fields, now evaluate against decision rules
         for decision_type, rule_config in self.rules.items():
             if self._check_conditions(data, rule_config["conditions"]):
                 score = self._calculate_score(data, rule_config["score_range"])
-                reason = self._generate_decision_reason(data, decision_type)
+                reason = self._generate_decision_reason(data, decision_type, score)
                 return UnderwritingDecision(
                     decision=decision_type,
                     score=score,
@@ -159,6 +265,28 @@ class RulesEvaluatorAgent:
             decision="reject",
             score=45,
             reason="Application does not meet minimum requirements"
+        )
+    
+    def _dict_to_parsed_fields(self, parsed_fields: Dict[str, Any], confidence_scores: Dict[str, bool]) -> ParsedFields:
+        """Convert dictionary to ParsedFields object"""
+        return ParsedFields(
+            full_name=parsed_fields.get("full_name"),
+            income=parsed_fields.get("income"),
+            credit_score=parsed_fields.get("credit_score"),
+            visa_status=parsed_fields.get("visa_status"),
+            marital_status=parsed_fields.get("marital_status"),
+            loan_amount=parsed_fields.get("loan_amount"),
+            loan_type=parsed_fields.get("loan_type"),
+            employment_status=parsed_fields.get("employment_status"),
+            job_title=parsed_fields.get("job_title"),
+            employer_name=parsed_fields.get("employer_name"),
+            age=parsed_fields.get("age"),
+            monthly_expenses=parsed_fields.get("monthly_expenses"),
+            down_payment=parsed_fields.get("down_payment"),
+            property_value=parsed_fields.get("property_value"),
+            number_of_dependents=parsed_fields.get("number_of_dependents"),
+            existing_loans=parsed_fields.get("existing_loans", []),
+            is_confident=confidence_scores or {}
         )
     
     def _check_missing_critical_fields(self, data: Dict[str, Any]) -> Dict[str, Any]:
@@ -186,7 +314,7 @@ class RulesEvaluatorAgent:
         if field_value is None or field_value == "" or str(field_value).lower() in ["unknown", "null", "none"]:
             return True
         
-        # For numeric fields, check minimum value
+        # For numeric fields, check minimum and maximum values
         if field_config.get("min_value") is not None and isinstance(field_config["min_value"], (int, float)):
             try:
                 numeric_value = float(field_value)
@@ -195,26 +323,44 @@ class RulesEvaluatorAgent:
             except (ValueError, TypeError):
                 return True
         
+        # Check maximum value if specified
+        if field_config.get("max_value") is not None and isinstance(field_config["max_value"], (int, float)):
+            try:
+                numeric_value = float(field_value)
+                if numeric_value > field_config["max_value"]:
+                    return True
+            except (ValueError, TypeError):
+                return True
+        
         return False
     
-    def _generate_missing_documents_reason(self, missing_info: Dict[str, Any]) -> str:
+    def _generate_missing_documents_reason(self, missing_info: Dict[str, Any], score: int = None) -> str:
         """Generate reason for missing documents decision"""
         missing_fields = missing_info["missing_fields"]
         missing_documents = missing_info["missing_documents"]
         
         reason = f"DOCUMENTS REQUIRED\n\n"
         reason += f"Missing critical information: {', '.join(missing_fields)}\n\n"
+        
+        # Add profile quality assessment if score is provided
+        if score is not None:
+            profile_quality = self._get_profile_quality_assessment(score)
+            reason += f"📊 PROFILE QUALITY ASSESSMENT\n"
+            reason += f"Score: {score}/100\n"
+            reason += f"Profile Quality: {profile_quality}\n\n"
+        
         reason += "Please upload the following required documents before we can process your application:\n\n"
         
         for i, doc in enumerate(missing_documents, 1):
             reason += f"{i}. {doc}\n"
         
         reason += f"\nTotal required documents: {len(missing_documents)}\n\n"
-        reason += "Once you provide these documents, we will be able to make a decision on your application."
+        reason += "Note: Your application has been scored based on the available information. "
+        reason += "Providing the missing documents will allow us to make a complete underwriting decision."
         
         return reason
     
-    def _generate_decision_reason(self, data: Dict[str, Any], decision_type: str) -> str:
+    def _generate_decision_reason(self, data: Dict[str, Any], decision_type: str, score: int = None) -> str:
         """Generate reason for actual decision (approve/conditional/rework/reject)"""
         income = data.get("income") or 0
         credit_score = data.get("credit_score") or 0
@@ -226,31 +372,37 @@ class RulesEvaluatorAgent:
         gds_ratio = self._calculate_gds_ratio(data)
         tds_ratio = self._calculate_tds_ratio(data)
         
+        # Add profile quality assessment if score is provided
+        profile_quality_section = ""
+        if score is not None:
+            profile_quality = self._get_profile_quality_assessment(score)
+            profile_quality_section = f"\n📊 PROFILE QUALITY ASSESSMENT\nScore: {score}/100\nProfile Quality: {profile_quality}\n"
+        
         if decision_type == "approve":
-            return f"Application APPROVED: Income ${income:,.2f}, Credit score {credit_score}, GDS ratio {gds_ratio:.1f}%, TDS ratio {tds_ratio:.1f}%. Meets all Canadian mortgage underwriting criteria including stress test requirements."
+            return f"{profile_quality_section}Application APPROVED: Income ${income:,.2f}, Credit score {credit_score}, GDS ratio {gds_ratio:.1f}%, TDS ratio {tds_ratio:.1f}%. Meets all Canadian mortgage underwriting criteria including stress test requirements."
         
         elif decision_type == "conditional_approve":
-            return f"Application CONDITIONALLY APPROVED: Income ${income:,.2f}, Credit score {credit_score}, GDS ratio {gds_ratio:.1f}%. Additional documentation required: employment verification, down payment confirmation, or credit history clarification."
+            return f"{profile_quality_section}Application CONDITIONALLY APPROVED: Income ${income:,.2f}, Credit score {credit_score}, GDS ratio {gds_ratio:.1f}%. Additional documentation required: employment verification, down payment confirmation, or credit history clarification."
         
         elif decision_type == "rework":
             if gds_ratio > 35:
-                return f"Application needs REVIEW: GDS ratio {gds_ratio:.1f}% is approaching limit (39%). Income: ${income:,.2f}, Credit score: {credit_score}. Consider reducing loan amount or increasing down payment."
+                return f"{profile_quality_section}Application needs REVIEW: GDS ratio {gds_ratio:.1f}% is approaching limit (39%). Income: ${income:,.2f}, Credit score: {credit_score}. Consider reducing loan amount or increasing down payment."
             elif not data.get("employment_status"):
-                return f"Application needs REVIEW: Employment verification required. Income: ${income:,.2f}, Credit score: {credit_score}, Visa status: {visa_status}."
+                return f"{profile_quality_section}Application needs REVIEW: Employment verification required. Income: ${income:,.2f}, Credit score: {credit_score}, Visa status: {visa_status}."
             else:
-                return f"Application needs REVIEW: Income ${income:,.2f}, Credit score {credit_score}, GDS ratio {gds_ratio:.1f}%. Additional documentation may be required."
+                return f"{profile_quality_section}Application needs REVIEW: Income ${income:,.2f}, Credit score {credit_score}, GDS ratio {gds_ratio:.1f}%. Additional documentation may be required."
         
         else:  # reject
             if credit_score < 600:
-                return f"Application REJECTED: Credit score {credit_score} is below minimum requirement (680). Income: ${income:,.2f}, GDS ratio: {gds_ratio:.1f}%."
+                return f"{profile_quality_section}Application REJECTED: Credit score {credit_score} is below minimum requirement (680). Income: ${income:,.2f}, GDS ratio: {gds_ratio:.1f}%."
             elif income < 40000:
-                return f"Application REJECTED: Income ${income:,.2f} is below minimum requirement ($50,000). Credit score: {credit_score}, GDS ratio: {gds_ratio:.1f}%."
+                return f"{profile_quality_section}Application REJECTED: Income ${income:,.2f} is below minimum requirement ($50,000). Credit score: {credit_score}, GDS ratio: {gds_ratio:.1f}%."
             elif gds_ratio > 39:
-                return f"Application REJECTED: GDS ratio {gds_ratio:.1f}% exceeds maximum (39%). Income: ${income:,.2f}, Credit score: {credit_score}."
+                return f"{profile_quality_section}Application REJECTED: GDS ratio {gds_ratio:.1f}% exceeds maximum (39%). Income: ${income:,.2f}, Credit score: {credit_score}."
             elif tds_ratio > 44:
-                return f"Application REJECTED: TDS ratio {tds_ratio:.1f}% exceeds maximum (44%). Income: ${income:,.2f}, Credit score: {credit_score}."
+                return f"{profile_quality_section}Application REJECTED: TDS ratio {tds_ratio:.1f}% exceeds maximum (44%). Income: ${income:,.2f}, Credit score: {credit_score}."
             else:
-                return f"Application REJECTED: Does not meet Canadian mortgage underwriting requirements. Income: ${income:,.2f}, Credit score: {credit_score}, GDS ratio: {gds_ratio:.1f}%."
+                return f"{profile_quality_section}Application REJECTED: Does not meet Canadian mortgage underwriting requirements. Income: ${income:,.2f}, Credit score: {credit_score}, GDS ratio: {gds_ratio:.1f}%."
     
     def get_missing_document_recommendations(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """Get document recommendations for missing fields"""
@@ -267,22 +419,18 @@ class RulesEvaluatorAgent:
             recommendations["missing_fields"].extend(critical_missing["missing_fields"])
             recommendations["required_documents"].extend(critical_missing["missing_documents"])
         
-        # Check secondary fields
+        # Check secondary fields (down payment and property value are now optional)
         for field_name, field_config in self.secondary_fields.items():
             field_value = data.get(field_name)
-            if self._is_field_missing(field_value, {"min_value": None}):
+            if self._is_field_missing(field_value, field_config):
                 recommendations["missing_fields"].append(field_name.replace("_", " ").title())
                 recommendations["optional_documents"].extend(field_config["documents"])
         
         # Add special case documents
         loan_amount = data.get("loan_amount") or 0
         if loan_amount > 500000:
-            recommendations["optional_documents"].extend([
-                "Down payment verification",
-                "Bank statements showing down payment funds",
-                "Gift letter (if down payment is a gift)",
-                "Investment account statements"
-            ])
+            # For high loan amounts, no specific documents required
+            pass
         
         # Self-employment documentation
         employment_status = data.get("employment_status") or ""
@@ -518,15 +666,28 @@ class RulesEvaluatorAgent:
         """Calculate Gross Debt Service ratio"""
         income = data.get("income") or 0
         loan_amount = data.get("loan_amount") or 0
+        property_value = data.get("property_value")
+        monthly_expenses = data.get("monthly_expenses")
         
-        if income == 0:
-            return 100
+        if income == 0 or loan_amount == 0:
+            return 0
         
-        # Simplified GDS calculation (mortgage payment + property taxes + heating)
-        # Assuming 4% interest rate, 25-year amortization
+        # Use actual property value if available, otherwise estimate based on loan amount
+        if property_value and property_value > 0:
+            property_taxes = property_value * 0.01 / 12  # 1% of property value
+        else:
+            # Estimate property value as 1.25x loan amount (assuming 20% down payment)
+            estimated_property_value = loan_amount * 1.25
+            property_taxes = estimated_property_value * 0.01 / 12
+        
+        # Use actual monthly expenses if available, otherwise estimate
+        if monthly_expenses and monthly_expenses > 0:
+            heating = monthly_expenses * 0.1  # Assume 10% of monthly expenses is heating
+        else:
+            heating = 200  # Estimated monthly heating cost
+        
+        # Calculate mortgage payment (assuming 4% interest rate, 25-year amortization)
         monthly_payment = (loan_amount * 0.04 / 12) / (1 - (1 + 0.04/12)**(-25*12))
-        property_taxes = loan_amount * 0.01 / 12  # 1% of property value
-        heating = 200  # Estimated monthly heating cost
         
         total_housing_costs = monthly_payment + property_taxes + heating
         monthly_income = income / 12
@@ -536,12 +697,21 @@ class RulesEvaluatorAgent:
     def _calculate_tds_ratio(self, data: Dict[str, Any]) -> float:
         """Calculate Total Debt Service ratio"""
         gds_ratio = self._calculate_gds_ratio(data)
+        monthly_expenses = data.get("monthly_expenses") or 0
+        income = data.get("income") or 0
         existing_loans = data.get("existing_loans") or []
         
-        # Add 5% for each existing loan (simplified)
-        additional_debt = len(existing_loans) * 5
+        if income == 0:
+            return 0
         
-        return gds_ratio + additional_debt
+        # Calculate additional debt ratio from monthly expenses
+        monthly_income = income / 12
+        additional_debt_ratio = (monthly_expenses / monthly_income) * 100 if monthly_expenses > 0 else 0
+        
+        # Add estimated debt from existing loans (simplified)
+        existing_loan_debt = len(existing_loans) * 5  # 5% per existing loan
+        
+        return gds_ratio + additional_debt_ratio + existing_loan_debt
     
     def _passes_stress_test(self, data: Dict[str, Any]) -> bool:
         """Check if application passes stress test"""
@@ -557,7 +727,15 @@ class RulesEvaluatorAgent:
         monthly_income = income / 12
         
         # GDS should be under 39% at stress test rate
-        return (monthly_payment_stress / monthly_income) * 100 <= 39
+        # Add estimated property taxes and heating (1% of estimated property value + $200)
+        estimated_property_value = loan_amount * 1.25
+        estimated_monthly_taxes = estimated_property_value * 0.01 / 12
+        estimated_heating = 200
+        
+        total_monthly_housing_costs = monthly_payment_stress + estimated_monthly_taxes + estimated_heating
+        stress_gds_ratio = (total_monthly_housing_costs / monthly_income) * 100
+        
+        return stress_gds_ratio <= 39
     
     def _calculate_employment_stability_score(self, data: Dict[str, Any]) -> int:
         """Calculate employment stability score (0-100)"""
@@ -647,6 +825,8 @@ class RulesEvaluatorAgent:
             "employer_name": parsed_fields.employer_name,
             "age": parsed_fields.age,
             "monthly_expenses": parsed_fields.monthly_expenses,
+            "down_payment": parsed_fields.down_payment,
+            "property_value": parsed_fields.property_value,
             "number_of_dependents": parsed_fields.number_of_dependents,
             "existing_loans": parsed_fields.existing_loans
         }
@@ -713,4 +893,137 @@ class RulesEvaluatorAgent:
         
         # Ensure score stays within range
         final_score = base_score + min(bonus, max_bonus)
-        return max(score_range[0], min(score_range[1], final_score)) 
+        return max(score_range[0], min(score_range[1], final_score))
+    
+    def _calculate_available_information_score(self, data: Dict[str, Any], missing_info: Dict[str, Any]) -> int:
+        """
+        Calculate a score based on available information, even when critical fields are missing.
+        This provides a more nuanced assessment of the customer profile.
+        """
+        base_score = 25  # Start with a base score for having some information
+        total_critical_fields = len(self.critical_fields)
+        missing_fields_count = len(missing_info["missing_fields"])
+        available_fields_count = total_critical_fields - missing_fields_count
+        
+        # Score based on percentage of critical fields available
+        completion_percentage = (available_fields_count / total_critical_fields) * 100
+        completion_score = min(completion_percentage * 0.3, 30)  # Max 30 points for completion
+        
+        # Score based on quality of available information
+        quality_score = 0
+        
+        # Income quality scoring
+        income = data.get("income") or 0
+        if income > 0:
+            if income >= 100000:
+                quality_score += 15
+            elif income >= 80000:
+                quality_score += 12
+            elif income >= 60000:
+                quality_score += 10
+            elif income >= 50000:
+                quality_score += 8
+            elif income >= 40000:
+                quality_score += 5
+        
+        # Credit score quality scoring
+        credit_score = data.get("credit_score") or 0
+        if credit_score > 0:
+            if credit_score >= 800:
+                quality_score += 15
+            elif credit_score >= 750:
+                quality_score += 12
+            elif credit_score >= 720:
+                quality_score += 10
+            elif credit_score >= 680:
+                quality_score += 8
+            elif credit_score >= 650:
+                quality_score += 5
+            elif credit_score >= 600:
+                quality_score += 3
+        
+        # Employment quality scoring
+        employment_status = data.get("employment_status") or ""
+        job_title = data.get("job_title") or ""
+        employer_name = data.get("employer_name") or ""
+        
+        if employment_status and job_title and employer_name:
+            if employment_status.lower() in ["full-time", "full time", "permanent"]:
+                quality_score += 8
+            elif employment_status.lower() in ["part-time", "part time"]:
+                quality_score += 4
+            
+            # Professional/managerial bonus
+            professional_titles = ["manager", "director", "executive", "president", "ceo", "cfo", "vp", "vice president"]
+            if any(title in job_title.lower() for title in professional_titles):
+                quality_score += 5
+        
+        # Age quality scoring
+        age = data.get("age") or 0
+        if age > 0:
+            if 25 <= age <= 55:  # Prime working age
+                quality_score += 5
+            elif 18 <= age <= 65:  # Standard working age
+                quality_score += 3
+        
+        # Visa status quality scoring
+        visa_status = data.get("visa_status") or ""
+        if visa_status:
+            if visa_status.lower() in ["canadian citizen", "permanent resident"]:
+                quality_score += 5
+            elif visa_status.lower() in ["work permit", "study permit"]:
+                quality_score += 3
+        
+        # Loan amount reasonableness scoring
+        loan_amount = data.get("loan_amount") or 0
+        if loan_amount > 0 and income > 0:
+            loan_to_income_ratio = loan_amount / income
+            if loan_to_income_ratio <= 2:  # Very reasonable
+                quality_score += 8
+            elif loan_to_income_ratio <= 3:  # Reasonable
+                quality_score += 5
+            elif loan_to_income_ratio <= 4:  # Acceptable
+                quality_score += 3
+        
+        # Existing loans scoring (some debt history is good)
+        existing_loans = data.get("existing_loans") or []
+        if existing_loans:
+            if len(existing_loans) == 1:
+                quality_score += 3  # Good debt history
+            elif len(existing_loans) == 2:
+                quality_score += 2  # Moderate debt
+            elif len(existing_loans) >= 3:
+                quality_score -= 2  # High debt load
+        
+        # Penalty for missing critical financial information
+        missing_financial_penalty = 0
+        if not data.get("monthly_expenses"):
+            missing_financial_penalty += 5
+        # Reduced penalty for down payment and property value since they're now secondary
+        if not data.get("down_payment"):
+            missing_financial_penalty += 2  # Reduced from 5 to 2
+        if not data.get("property_value"):
+            missing_financial_penalty += 2  # Reduced from 5 to 2
+        
+        # Calculate final score
+        final_score = base_score + completion_score + quality_score - missing_financial_penalty
+        
+        # Ensure score is between 10 and 85 (not 0, and not higher than approval range)
+        return max(10, min(85, int(final_score)))
+    
+    def _get_profile_quality_assessment(self, score: int) -> str:
+        """
+        Determine profile quality assessment based on score
+        
+        Args:
+            score: Application score (10-85)
+            
+        Returns:
+            Profile quality assessment string
+        """
+        if score >= 60:
+            return "Strong Profile 🟢"
+        elif score >= 40:
+            return "Moderate Profile 🟡"
+        else:
+            return "Weak Profile 🔴" 

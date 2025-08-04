@@ -1,356 +1,246 @@
-# AI-Powered Loan Underwriting API
+# UW Broker - AI-Powered Loan Underwriting System
 
-A modular FastAPI backend with agent-based architecture for AI-powered loan underwriting. The system uses OpenAI's GPT for intelligent document parsing and applies configurable underwriting rules to make loan decisions.
+An intelligent loan underwriting system that uses AI to analyze documents and provide instant loan decisions based on Canadian mortgage standards.
 
-## 🏗️ Architecture
+## Features
 
-The system is built with a modular agent-based architecture:
+### 🆕 New Features for Returning Users
 
-### 📂 DocumentUploadAgent
-- Handles multiple file uploads (PDF, DOCX, PNG/JPG)
-- Validates file types and saves to `uploads/` folder
-- Returns list of file paths
+- **Application Status Tracking**: Users can check their application status using their Application ID
+- **Missing Document Detection**: The system identifies missing documents and provides specific recommendations
+- **Document Upload for Existing Applications**: Users can upload additional documents to complete their applications
+- **Real-time Status Updates**: Application status updates automatically when new documents are uploaded
+- **Detailed Application Dashboard**: View all extracted information and underwriting metrics in a compact, professional interface
 
-### 🧾 TextExtractorAgent
-- Extracts text from various file formats:
-  - **PDF**: Uses PyMuPDF and pdfplumber
-  - **DOCX**: Uses python-docx
-  - **Images**: Uses pytesseract OCR
-- Combines all extracted text into a single string
+### Core Features
 
-### 🔍 LLMParserAgent
-- Uses OpenAI GPT API for intelligent parsing
-- Extracts structured fields with confidence scores
-- Returns JSON with all applicant information
+- **AI-Powered Document Analysis**: Extracts information from PDF, DOCX, JPG, and PNG files
+- **Canadian Mortgage Underwriting Rules**: Comprehensive evaluation based on Canadian lending standards
+- **Instant Decision Making**: Provides immediate approve/reject/conditional decisions
+- **Underwriting Metrics Calculation**: Real-time calculation of GDS ratio, TDS ratio, stress test, employment stability, and credit history scores
+- **Confidence Scoring**: Shows confidence levels for extracted information
+- **Missing Document Recommendations**: Suggests specific documents needed to complete applications
+- **Professional Dashboard**: Clean, compact interface that displays all information without scrolling
 
-### ⚖️ RulesEvaluatorAgent
-- Applies configurable underwriting rules
-- Evaluates applications against criteria
-- Returns decisions with scores and reasons
+## Getting Started
 
-### 🧠 WorkflowOrchestrator
-- Coordinates all agents in sequence
-- Manages database operations
-- Returns comprehensive results
+### Prerequisites
 
-## 🚀 Features
+- Python 3.8+
+- Node.js 14+
+- PostgreSQL database
+- OpenAI API key
 
-- **Multi-format Document Support**: PDF, DOCX, JPG, PNG
-- **AI-Powered Parsing**: OpenAI GPT integration for intelligent text extraction
-- **OCR Capabilities**: Text extraction from images and screenshots
-- **Configurable Rules**: Flexible underwriting criteria
-- **Confidence Scoring**: AI confidence levels for each extracted field
-- **PostgreSQL Database**: Robust data storage with SQLAlchemy
-- **Modular Architecture**: Easy to extend and maintain
+### Installation
 
-## 📋 Extracted Fields
-
-The system extracts the following information:
-
-### Personal Information
-- `full_name`: Applicant's full name
-- `age`: Applicant's age
-- `visa_status`: Immigration/citizenship status
-- `marital_status`: Marital status
-
-### Financial Information
-- `income`: Annual income
-- `credit_score`: Credit score
-- `loan_amount`: Requested loan amount
-- `loan_type`: Type of loan
-- `monthly_expenses`: Monthly expenses
-- `existing_loans`: List of existing loans
-
-### Employment Information
-- `employment_status`: Employment status
-- `job_title`: Job title/position
-- `employer_name`: Employer/company name
-
-### Additional Information
-- `number_of_dependents`: Number of dependents
-
-## 🛠️ Setup
-
-### 1. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 2. Install Tesseract OCR (for image processing)
-
-**Windows:**
-```bash
-# Download and install from: https://github.com/UB-Mannheim/tesseract/wiki
-# Add to PATH or set TESSERACT_CMD in .env
-```
-
-**macOS:**
-```bash
-brew install tesseract
-```
-
-**Ubuntu/Debian:**
-```bash
-sudo apt-get install tesseract-ocr
-```
-
-### 3. Database Setup
-
-#### Option A: Local SQLite (Default)
-The application uses SQLite by default for simplicity. No additional setup required.
-
-#### Option B: Supabase (Recommended for Production)
-For production use, you can connect to Supabase (PostgreSQL):
-
-1. **Create a Supabase Project**:
-   - Go to [supabase.com](https://supabase.com)
-   - Create a new project
-   - Note your project URL and database password
-
-2. **Get Database Connection String**:
-   - In your Supabase dashboard, go to Settings → Database
-   - Copy the connection string (URI format)
-
-3. **Configure Environment**:
+1. **Clone the Repository**
    ```bash
-   # Copy the example environment file
-   cp env_supabase_example.txt .env
+   git clone <repository-url>
+   cd uw_broker
    ```
 
-   Edit `.env` file:
-   ```env
-   USE_SUPABASE=true
-   SUPABASE_URL=https://your-project-id.supabase.co
-   SUPABASE_KEY=your-supabase-anon-key
-   SUPABASE_DB_URL=postgresql://postgres:[YOUR-PASSWORD]@db.[YOUR-PROJECT-ID].supabase.co:5432/postgres
-   OPENAI_API_KEY=your-openai-api-key
-   ```
-
-4. **Test Connection**:
+2. **Backend Setup**
    ```bash
-   python setup_supabase.py test
+   pip install -r requirements.txt
    ```
 
-5. **Create Tables**:
+3. **Frontend Setup**
    ```bash
-   python setup_supabase.py create-table
+   cd frontend
+   npm install
    ```
 
-6. **Migrate Data (Optional)**:
+4. **Environment Configuration**
+   Create a `.env` file in the root directory:
+   ```
+   OPENAI_API_KEY=your_openai_api_key_here
+   DATABASE_URL=postgresql://username:password@localhost/uw_broker
+   ```
+
+5. **Database Setup**
    ```bash
-   python setup_supabase.py migrate
+   # Create database and run migrations
+   python -c "from app.database import engine; from app.models import Base; Base.metadata.create_all(bind=engine)"
    ```
 
-### 4. Environment Configuration
+### Running the Application
 
-Update the `.env` file with your credentials:
+1. **Start the Backend**
+   ```bash
+   cd uw_broker
+   uvicorn app.main:app --reload --port 8000
+   ```
+
+2. **Start the Frontend**
+   ```bash
+   cd frontend
+   npm start
+   ```
+
+3. **Access the Application**
+   - Frontend: http://localhost:3000
+   - Backend API: http://localhost:8000
+   - API Documentation: http://localhost:8000/docs
+
+## Usage
+
+### For New Users
+
+1. Click "New Application" on the home page
+2. Upload your documents (PDF, DOCX, JPG, PNG)
+3. Receive instant analysis and decision with calculated underwriting metrics
+4. Save your Application ID for future reference
+
+### For Returning Users
+
+1. Click "Returning Application" on the home page
+2. Enter your Application ID
+3. View your current application status and detailed dashboard
+4. Upload missing documents if required
+5. Track your application progress with real-time updates
+
+### Application Status Types
+
+- **Pending**: Application is being processed
+- **Completed**: Application has been fully processed
+- **Incomplete**: Missing required documents
+- **Missing Documents**: Specific documents are needed
+
+### Decision Types
+
+- **Approve**: Application meets all criteria
+- **Conditional Approve**: Approval with additional conditions
+- **Rework**: Application needs review or clarification
+- **Reject**: Application does not meet requirements
+- **Missing Documents**: Cannot make decision without additional documents
+
+## API Endpoints
+
+### Core Endpoints
+
+- `POST /upload-documents` - Upload and process documents for new or existing applications
+- `GET /application-status/{id}` - Get application status
+- `GET /application-details/{id}` - Get detailed application information with calculated metrics
+- `GET /applications` - List all applications
+- `GET /dashboard/stats` - Get dashboard statistics
+- `GET /health` - Health check endpoint
+
+### Enhanced Features
+
+- **Calculated Metrics**: GDS ratio, TDS ratio, stress test results, employment stability score, credit history score
+- **Missing Document Recommendations**: Specific document suggestions based on application data
+- **Real-time Processing**: Instant document analysis and decision making
+
+## Technical Architecture
+
+### Backend (Python/FastAPI)
+
+- **LangChain Orchestrator**: Coordinates multiple AI agents for end-to-end processing
+- **Document Upload Agent**: Handles file validation, storage, and cleanup
+- **Text Extractor Agent**: Extracts text from various document formats (PDF, DOCX, images)
+- **LLM Parser Agent**: Uses OpenAI to parse structured information with confidence scoring
+- **Rules Evaluator Agent**: Applies comprehensive Canadian mortgage underwriting rules and calculates metrics
+
+### Frontend (React)
+
+- **Modern UI**: Clean, responsive interface with professional dashboard design
+- **Real-time Updates**: Live status updates and metric calculations
+- **File Upload**: Drag-and-drop file upload with progress tracking
+- **Status Tracking**: Visual application status indicators and decision badges
+- **Compact Dashboard**: All information displayed in a single screen without scrolling
+
+### Database (PostgreSQL)
+
+- **SQLAlchemy ORM**: Database abstraction layer with comprehensive models
+- **Application Model**: Stores all application data including calculated underwriting metrics
+- **Status Tracking**: Real-time status updates and audit trail
+- **Confidence Scores**: Stores confidence levels for extracted information
+
+## Underwriting Metrics
+
+The system calculates and displays comprehensive underwriting metrics:
+
+### Calculated Metrics
+- **GDS Ratio (Gross Debt Service)**: Maximum 39% for approval
+- **TDS Ratio (Total Debt Service)**: Maximum 44% for approval
+- **Stress Test**: Qualify at 5.25% or contract rate + 2%
+- **Employment Stability Score**: 0-100 based on employment history and income
+- **Credit History Score**: 0-100 based on credit score and debt history
+
+### Decision Criteria
+- **Credit Score**: Minimum 680 for approval
+- **Income Requirements**: Minimum $50,000 annual income
+- **Debt Ratios**: GDS ≤ 39%, TDS ≤ 44%
+- **Stress Test**: Must pass at higher qualifying rate
+
+## Missing Document Detection
+
+The system automatically detects missing information and provides specific document recommendations:
+
+### Critical Documents (Required)
+- Government-issued ID (Passport, Driver's License)
+- T4 Slip and Notice of Assessment (last 2 years)
+- Credit Report from Equifax or TransUnion
+- Employment Letter with salary confirmation
+- Bank Statements (last 3 months)
+- Property Appraisal (if applicable)
+
+### Secondary Documents (Optional)
+- Professional licenses and certifications
+- Investment account statements
+- Gift letters (if applicable)
+- Additional financial documentation
+
+## Project Structure
+
 ```
-DATABASE_URL=postgresql://username:password@localhost/loan_underwriting
-OPENAI_API_KEY=your_openai_api_key_here
+uw_broker/
+├── app/                    # FastAPI backend
+│   ├── agents/            # AI agents for document processing
+│   │   ├── document_upload_agent.py
+│   │   ├── text_extractor_agent.py
+│   │   ├── llm_parser_agent.py
+│   │   ├── rules_evaluator_agent.py
+│   │   └── langchain_orchestrator.py
+│   ├── main.py            # API endpoints and routing
+│   ├── models.py          # Database models
+│   ├── schemas.py         # Pydantic schemas
+│   ├── database.py        # Database configuration
+│   ├── config.py          # Application configuration
+│   └── utils.py           # Utility functions
+├── frontend/              # React frontend
+│   ├── src/
+│   │   ├── App.js         # Main application component
+│   │   ├── App.css        # Styling and dashboard design
+│   │   ├── components/    # React components
+│   │   │   ├── LandingPage.jsx
+│   │   │   └── ApplicationInterface.jsx
+│   │   └── index.js       # Application entry point
+│   └── package.json       # Frontend dependencies
+├── requirements.txt       # Python dependencies
+├── README.md             # This documentation
+└── .env                  # Environment variables (create this)
 ```
 
-### 5. Run the Application
+## Contributing
 
-```bash
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
-## 📡 API Endpoints
+## License
 
-### POST /upload-documents
+This project is licensed under the MIT License - see the LICENSE file for details.
 
-Upload multiple documents for AI-powered underwriting analysis.
+## Support
 
-**Request:**
-- Content-Type: `multipart/form-data`
-- Body: Multiple file uploads (PDF, DOCX, JPG, PNG)
+For support, please contact the development team or create an issue in the repository.
 
-**Response:**
-```json
-{
-  "application_id": 1,
-  "extracted_fields": {
-    "full_name": "John Smith",
-    "income": 75000.0,
-    "credit_score": 720,
-    "visa_status": "US Citizen",
-    "marital_status": "Single",
-    "loan_amount": 300000.0,
-    "loan_type": "Mortgage",
-    "employment_status": "Full-time",
-    "job_title": "Software Engineer",
-    "employer_name": "Tech Corp",
-    "age": 35,
-    "monthly_expenses": 2500.0,
-    "number_of_dependents": 2,
-    "existing_loans": ["Car loan: $15,000", "Student loan: $25,000"]
-  },
-  "decision": {
-    "status": "approved",
-    "score": 87,
-    "reason": "Application approved: Income $75,000.00, Credit score 720, Visa status: US Citizen. Meets all approval criteria."
-  },
-  "confidence_scores": {
-    "full_name": true,
-    "income": true,
-    "credit_score": true,
-    "visa_status": true,
-    "marital_status": true,
-    "loan_amount": true,
-    "loan_type": true,
-    "employment_status": true,
-    "job_title": true,
-    "employer_name": true,
-    "age": true,
-    "monthly_expenses": false,
-    "number_of_dependents": true,
-    "existing_loans": true
-  },
-  "message": "Application processed successfully. Decision: approved"
-}
-```
+## Acknowledgments
 
-### GET /health
-
-Health check endpoint.
-
-### GET /applications/{application_id}
-
-Retrieve application details by ID.
-
-### GET /applications
-
-List all applications with pagination.
-
-## 🎯 Underwriting Rules
-
-The system applies the following rules:
-
-### Approved (Score: 85-95)
-- Income ≥ $60,000 AND Credit score ≥ 700
-- Bonus points for:
-  - Income > $100,000 (+3 points)
-  - Credit score > 750 (+3 points)
-  - Full-time employment (+1 point)
-  - US Citizen/Permanent Resident (+1 point)
-
-### Rework (Score: 65-75)
-- Credit score 600-699 OR Visa status = "Work Permit"
-- Penalties for:
-  - Credit score < 650 (-5 points)
-  - Income < $50,000 (-3 points)
-  - High debt-to-income ratio (-5 points)
-
-### Rejected (Score: 35-55)
-- Credit score < 600 OR Income < $30,000
-- Additional penalties for:
-  - Credit score < 550 (-5 points)
-  - Income < $25,000 (-5 points)
-  - Missing critical data (-5 points)
-
-## 🧪 Testing
-
-### Using curl:
-
-```bash
-curl -X POST "http://localhost:8000/upload-documents" \
-  -H "accept: application/json" \
-  -H "Content-Type: multipart/form-data" \
-  -F "files=@application.pdf" \
-  -F "files=@screenshot.png" \
-  -F "files=@employment.docx"
-```
-
-### Using Python requests:
-
-```python
-import requests
-
-files = [
-    ('files', open('application.pdf', 'rb')),
-    ('files', open('screenshot.png', 'rb')),
-    ('files', open('employment.docx', 'rb'))
-]
-
-response = requests.post(
-    "http://localhost:8000/upload-documents",
-    files=files
-)
-
-print(response.json())
-```
-
-## 🗄️ Database Schema
-
-The `applications` table contains:
-- `id`: Primary key
-- `full_name`: Applicant's full name
-- `income`: Annual income
-- `credit_score`: Credit score
-- `visa_status`: Immigration status
-- `marital_status`: Marital status
-- `loan_amount`: Requested loan amount
-- `loan_type`: Type of loan
-- `employment_status`: Employment status
-- `job_title`: Job title
-- `employer_name`: Employer name
-- `age`: Applicant's age
-- `monthly_expenses`: Monthly expenses
-- `number_of_dependents`: Number of dependents
-- `existing_loans`: JSON string of existing loans
-- `document_names`: JSON string of document types
-- `decision`: Application status (pending, approved, rework, rejected)
-- `score`: Decision score
-- `reason`: Reason for decision
-- `raw_text`: Combined extracted text
-- `confidence_scores`: JSON string of field confidence
-- `created_at`: Creation timestamp
-- `updated_at`: Last update timestamp
-
-## 📚 API Documentation
-
-Once the server is running, visit:
-- Swagger UI: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
-
-## 🔧 Configuration
-
-### Environment Variables
-
-- `DATABASE_URL`: PostgreSQL connection string
-- `OPENAI_API_KEY`: OpenAI API key for GPT integration
-- `TESSERACT_CMD`: Custom Tesseract path (optional)
-
-### Customizing Rules
-
-Edit `app/agents/rules_evaluator_agent.py` to modify underwriting rules and scoring logic.
-
-### Customizing LLM Prompts
-
-Edit `app/agents/llm_parser_agent.py` to modify the GPT prompts for different parsing requirements.
-
-## 🚨 Error Handling
-
-The system includes comprehensive error handling:
-- File type validation
-- OpenAI API error handling
-- Database connection issues
-- OCR processing failures
-- Automatic cleanup of uploaded files
-
-## 📈 Performance Considerations
-
-- Files are processed sequentially to avoid memory issues
-- Unique filenames prevent conflicts
-- Automatic cleanup of temporary files
-- Database transactions ensure data consistency
-- OpenAI API rate limiting considerations
-
-## 🔒 Security
-
-- File type validation
-- Secure file handling
-- Environment variable configuration
-- Database connection security
-- Input validation and sanitization 
+- Built with FastAPI and React
+- Powered by OpenAI's GPT models
+- Uses LangChain for AI orchestration
+- Follows Canadian mortgage underwriting standards 
